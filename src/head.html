@@ -13,7 +13,7 @@
   .hidden{display:none!important}
 
   /* ---------- 共通パネル ---------- */
-  .panel{background:linear-gradient(160deg,rgba(24,22,64,.9),rgba(12,14,40,.93));
+  .panel{background:linear-gradient(160deg,rgba(24,22,64,.84),rgba(12,14,40,.88));backdrop-filter:blur(8px);
     border:1px solid rgba(170,170,255,.55);border-radius:18px;
     box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 34px rgba(147,51,234,.28),inset 0 1px 0 rgba(255,255,255,.18);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -57,13 +57,16 @@
 
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
-  #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+  #cross{--sp:9px;position:absolute;left:50%;top:50%;width:calc(var(--sp)*2 + 14px);height:calc(var(--sp)*2 + 14px);transform:translate(-50%,-50%)}
+  #dmgDir{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #dmgDir:before{content:"";position:absolute;left:50%;top:0;width:64px;height:26px;margin-left:-32px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(255,60,60,.95),transparent 70%)}
   #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.92);
     box-shadow:0 0 4px rgba(0,0,0,.8)}
   #cross:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%);
-    background:linear-gradient(180deg,#fff 0 32%,transparent 32% 68%,#fff 68%)}
+    background:linear-gradient(180deg,#fff 0 22%,transparent 22% 78%,#fff 78%)}
   #cross:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%);
-    background:linear-gradient(90deg,#fff 0 32%,transparent 32% 68%,#fff 68%)}
+    background:linear-gradient(90deg,#fff 0 22%,transparent 22% 78%,#fff 78%)}
   #hitmark{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
   #hitmark:before,#hitmark:after{content:"";position:absolute;background:#ffd75e;box-shadow:0 0 6px rgba(255,180,0,.9)}
   #hitmark:before{left:50%;top:0;width:3px;height:100%;transform:translateX(-50%);
@@ -277,6 +280,7 @@
 <div id="hud" class="hidden">
   <div id="vignette"></div>
   <div id="ultFlash"></div>
+  <div id="dmgDir"></div>
   <div id="cross"></div>
   <div id="hitmark"></div>
   <div id="topBar">
@@ -352,7 +356,7 @@
       <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
       スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v0.7 滑らか化（へろ側差分取り込み）版 ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v0.8 FPS底上げ版 ― う × へろ HERO</div>
     </div>
   </div>
 </div>

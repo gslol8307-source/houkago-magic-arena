@@ -13,7 +13,7 @@
   .hidden{display:none!important}
 
   /* ---------- 共通パネル ---------- */
-  .panel{background:linear-gradient(160deg,rgba(24,22,64,.9),rgba(12,14,40,.93));
+  .panel{background:linear-gradient(160deg,rgba(24,22,64,.84),rgba(12,14,40,.88));backdrop-filter:blur(8px);
     border:1px solid rgba(170,170,255,.55);border-radius:18px;
     box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 34px rgba(147,51,234,.28),inset 0 1px 0 rgba(255,255,255,.18);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -57,13 +57,16 @@
 
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
-  #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+  #cross{--sp:9px;position:absolute;left:50%;top:50%;width:calc(var(--sp)*2 + 14px);height:calc(var(--sp)*2 + 14px);transform:translate(-50%,-50%)}
+  #dmgDir{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #dmgDir:before{content:"";position:absolute;left:50%;top:0;width:64px;height:26px;margin-left:-32px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(255,60,60,.95),transparent 70%)}
   #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.92);
     box-shadow:0 0 4px rgba(0,0,0,.8)}
   #cross:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%);
-    background:linear-gradient(180deg,#fff 0 32%,transparent 32% 68%,#fff 68%)}
+    background:linear-gradient(180deg,#fff 0 22%,transparent 22% 78%,#fff 78%)}
   #cross:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%);
-    background:linear-gradient(90deg,#fff 0 32%,transparent 32% 68%,#fff 68%)}
+    background:linear-gradient(90deg,#fff 0 22%,transparent 22% 78%,#fff 78%)}
   #hitmark{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
   #hitmark:before,#hitmark:after{content:"";position:absolute;background:#ffd75e;box-shadow:0 0 6px rgba(255,180,0,.9)}
   #hitmark:before{left:50%;top:0;width:3px;height:100%;transform:translateX(-50%);
@@ -277,6 +280,7 @@
 <div id="hud" class="hidden">
   <div id="vignette"></div>
   <div id="ultFlash"></div>
+  <div id="dmgDir"></div>
   <div id="cross"></div>
   <div id="hitmark"></div>
   <div id="topBar">
@@ -352,7 +356,7 @@
       <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
       スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v0.7 滑らか化（へろ側差分取り込み）版 ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v0.8 FPS底上げ版 ― う × へろ HERO</div>
     </div>
   </div>
 </div>
@@ -390,7 +394,7 @@
 <script>
 function startGame(){
 'use strict';
-/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v0.7 滑らか化（へろ側差分取り込み）版
+/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v0.8 FPS底上げ版
    う × へろ HERO / CPU対戦＋オンライン対戦（WebSocket基本、使えなければP2P）。
    世界観切り替えは廃止し、校舎・黒板・机と魔法陣・浮遊結晶・塔を
    同じステージに同時に出す「放課後の魔法学校」1世界にした。 */
@@ -412,7 +416,7 @@ const G = {
   world:'merged', mode:'title', time:0, timeLeft:120, kills:0, cpuKills:0,
   shots:0, hits:0, throws:0, meleeHits:0, ults:0, maxCombo:0,
   yaw:0, pitch:0, yawT:0, pitchT:0, gauge:0, view:(localStorage.getItem('hkView')==='tps'?'tps':'fps'), combo:0, comboTimer:0, throwAlt:0, throwCd:0,
-  fireCd:0, meleeCd:0, shake:0, titleAngle:0, ended:false, startedAt:0, online:false,
+  fireCd:0, meleeCd:0, shake:0, recoil:0, recoilSide:0, spread:0, landDip:0, coyote:0, jumpBuf:0, stepAcc:0, aimVelX:0, aimVelY:0, titleAngle:0, ended:false, startedAt:0, online:false,
 };
 const player = { pos:V3(0,0,24), vel:V3(0,0,0), hp:100, alive:true, respawn:0, onGround:true, radius:.45, eye:1.62 };
 const ARENA = 30; // 半径(四角)
@@ -428,7 +432,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(74, 1, .08, 400);
 scene.add(camera);
@@ -477,15 +481,19 @@ function noise(dur,vol,freq,when){
 }
 const SFX = {
   click(){ tone(880,660,.07,'sine',.14); noise(.02,.04,2400); },
-  shoot(){ noise(.07,.16,1800); tone(520,140,.1,'triangle',.22);
-           tone(1900,700,.13,'sine',.08); noise(.03,.06,4200); },
-  enemyShoot(){ tone(700,260,.08,'square',.045); },
+  shoot(){ // クラック+胴体+低音+魔法の尾（レイヤー合成）
+    noise(.05,.30,2600); noise(.11,.16,900); tone(420,90,.13,'triangle',.30);
+    tone(150,55,.16,'sine',.28); tone(2100,760,.16,'sine',.07); noise(.025,.08,5200); },
+  enemyShoot(){ noise(.06,.07,1500); tone(620,220,.09,'triangle',.07); },
+  step(run){ noise(.05,run?.10:.06,run?520:420); tone(run?95:82,55,.06,'sine',.05); },
+  land(){ noise(.09,.14,380); tone(110,50,.12,'sine',.16); },
   throwIt(){ noise(.16,.10,900); tone(500,900,.14,'sine',.05); },
   swing(){ noise(.12,.14,700); },
   meleeHit(){ tone(180,60,.14,'sine',.35); noise(.08,.22,500); },
-  hit(){ tone(1568,1568,.06,'sine',.1); tone(2093,2093,.05,'sine',.06,.015); },
+  hit(){ tone(1568,1568,.05,'sine',.12); tone(2093,2093,.045,'sine',.08,.012); noise(.03,.05,3600); },
+  headshot(){ tone(2093,2093,.06,'sine',.14); tone(2637,2637,.07,'sine',.1,.02); noise(.04,.07,4400); },
   hurt(){ tone(220,90,.18,'sawtooth',.16); noise(.1,.12,600); },
-  kill(){ tone(660,660,.1,'triangle',.16); tone(880,880,.12,'triangle',.16,.09); tone(1320,1320,.2,'triangle',.18,.18); },
+  kill(){ tone(660,660,.09,'triangle',.18); tone(880,880,.11,'triangle',.18,.07); tone(1320,1320,.2,'triangle',.2,.15); noise(.12,.08,3000,.02); tone(180,60,.22,'sine',.2); },
   death(){ tone(400,60,.6,'sawtooth',.18); },
   jump(){ tone(300,520,.12,'sine',.07); },
   gaugeFull(){ tone(1046,1046,.12,'triangle',.15); tone(1568,1568,.22,'triangle',.15,.11); },
@@ -509,19 +517,25 @@ const dotTex = canvasTex(64,64,(x)=>{ const g=x.createRadialGradient(32,32,2,32,
 
 function mergedGroundTex(){ return canvasTex(1024,1024,(x,w,h)=>{
   // 校庭アスファルト
-  x.fillStyle='#39415a'; x.fillRect(0,0,w,h);
+  x.fillStyle='#2e3448'; x.fillRect(0,0,w,h);
   const tint=x.createRadialGradient(w/2,h/2,80,w/2,h/2,w*.72);
-  tint.addColorStop(0,'rgba(124,58,237,.16)'); tint.addColorStop(.62,'rgba(76,42,133,.07)');
+  tint.addColorStop(0,'rgba(124,58,237,.07)'); tint.addColorStop(.62,'rgba(40,60,110,.06)');
   tint.addColorStop(1,'rgba(20,12,48,.28)'); x.fillStyle=tint; x.fillRect(0,0,w,h);
   for(let i=0;i<9000;i++){ x.fillStyle=`rgba(${150+Math.random()*70|0},${155+Math.random()*60|0},${190+Math.random()*60|0},.12)`;
     x.fillRect(Math.random()*w,Math.random()*h,2,2); }
   for(let i=0;i<240;i++){ x.fillStyle=`rgba(233,213,255,${Math.random()*.55})`;
     x.beginPath(); x.arc(Math.random()*w,Math.random()*h,Math.random()*2+.6,0,7); x.fill(); }
+  // 舗装の継ぎ目と汚れ（平坦さ対策）
+  for(let i=0;i<70;i++){ x.fillStyle=`rgba(0,0,0,${.04+Math.random()*.09})`;
+    x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,rand(30,130),rand(14,60),rand(0,3),0,7); x.fill(); }
+  for(let i=0;i<46;i++){ x.strokeStyle=`rgba(0,0,0,${.12+Math.random()*.16})`; x.lineWidth=rand(1,3);
+    const cx=Math.random()*w, cy=Math.random()*h; x.beginPath(); x.moveTo(cx,cy);
+    x.lineTo(cx+rand(-90,90),cy+rand(-40,40)); x.stroke(); }
   x.strokeStyle='rgba(190,200,255,.16)'; x.lineWidth=2;
   for(let i=0;i<=8;i++){ x.beginPath();x.moveTo(i*w/8,0);x.lineTo(i*w/8,h);x.stroke();
     x.beginPath();x.moveTo(0,i*h/8);x.lineTo(w,i*h/8);x.stroke(); }
   // コートライン(学校)
-  x.strokeStyle='rgba(255,255,255,.34)'; x.lineWidth=4;
+  x.strokeStyle='rgba(255,255,255,.22)'; x.lineWidth=4;
   x.strokeRect(90,90,w-180,h-180);
   x.beginPath(); x.moveTo(90,h/2); x.lineTo(w-90,h/2); x.stroke();
   x.strokeStyle='rgba(255,190,80,.9)'; x.strokeRect(w/2-170,90,340,240); x.strokeRect(w/2-170,h-330,340,240);
@@ -556,6 +570,10 @@ function buildingTex(base,win){ return canvasTex(1024,512,(x,w,h)=>{
   for(let i=0;i<5000;i++){ x.fillStyle=`rgba(0,0,0,${Math.random()*.07})`;
     x.fillRect(Math.random()*w,Math.random()*h,3,3); }
   x.fillStyle='rgba(0,0,0,.18)'; x.fillRect(0,h-46,w,46);
+  for(let r=0;r<4;r++){ x.fillStyle='rgba(0,0,0,.14)'; x.fillRect(0,r*140+128,w,10);
+    x.fillStyle='rgba(255,255,255,.20)'; x.fillRect(0,r*140+138,w,3); }
+  for(let i=0;i<26;i++){ x.fillStyle=`rgba(60,45,30,${.05+Math.random()*.1})`;
+    x.fillRect(Math.random()*w,Math.random()*h,rand(8,42),rand(30,150)); }
   for(let r=0;r<3;r++) for(let c=0;c<9;c++){
     const px=42+c*108, py=42+r*140;
     x.fillStyle='#f5f0e2'; x.fillRect(px-5,py-5,84,104);
@@ -661,13 +679,13 @@ function skyDome(top,bottom,mid){
 }
 function buildMergedArena(){
   // 放課後の夕空: 上は星空の藍、水平線は夕焼け
-  scene.fog=new THREE.Fog(0x54456e,75,215);
-  skyDome('#101a3d','#e88a5a','#4a3a78');
-  hemi=new THREE.HemisphereLight(0xbfc8ff,0x4a3b2c,.55); scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xffc98a,1.55);
+  scene.fog=new THREE.Fog(0x3a3560,70,205);
+  skyDome('#0a1230','#f59a5c','#3b2f6e');
+  hemi=new THREE.HemisphereLight(0xaebfff,0x3d2f28,.5); scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffb877,1.75);
   sun.position.set(38,52,24); sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:5,far:140});
+  Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:5,far:130}); sun.shadow.normalBias=.03;
   sun.shadow.bias=-.0004; scene.add(sun);
   // 地面
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(ARENA*2+26,ARENA*2+26),
@@ -812,8 +830,8 @@ function buildMergedArena(){
       new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.85}));
     ring.rotation.x=Math.PI/2.4; g.add(ring);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:col,
-      transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending}));
-    glow.scale.set(s*2.0,s*2.0,1); g.add(glow);
+      transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.scale.set(s*1.35,s*1.35,1); g.add(glow);
     g.position.set(x,s*1.75,z); worldGroup.add(g);
     animProps.push({o:g,kind:'crystal',baseY:s*1.75,ph:rand(0,6),ring});
     addCover(x,z,s*.85,s*.85,s*3.4); };
@@ -849,7 +867,7 @@ function buildMergedArena(){
     orb.position.y=5.45; g.add(orb);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xc084fc,
       transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
-    glow.scale.set(2.6,2.6,1); glow.position.y=5.45; g.add(glow);
+    glow.scale.set(1.7,1.7,1); glow.position.y=5.45; g.add(glow);
     animProps.push({o:orb,kind:'orb',baseY:5.45,ph:rand(0,6)});
     g.position.set(x,0,z); worldGroup.add(g); addCover(x,z,.85,.85,4.9); };
   [[-11,-20],[11,-20],[-11,20],[11,20],[-26,14],[26,14]].forEach(p=>pillar(p[0],p[1]));
@@ -865,6 +883,55 @@ function buildMergedArena(){
     g.position.set(rand(-72,72),rand(16,31),rand(-72,72));
     if(Math.abs(g.position.x)<38&&Math.abs(g.position.z)<38) g.position.x+=54;
     worldGroup.add(g); animProps.push({o:g,kind:'island',baseY:g.position.y,ph:rand(0,6)}); }
+  // 前景小物と遮蔽（木箱・本棚・プランター・旗・ベンチ）で空っぽ感を消す
+  const crate=(x,z,s,ry)=>{ const g=new THREE.Group();
+    g.add(box(s,s,s,mat(0x9a7448,.85),0,s/2,0));
+    g.add(box(s*1.04,s*.14,s*1.04,mat(0x7c5a36,.85),0,s*.92,0));
+    g.add(box(s*1.04,s*.14,s*1.04,mat(0x7c5a36,.85),0,s*.12,0));
+    const cry=new THREE.Mesh(new THREE.OctahedronGeometry(s*.16,0),
+      new THREE.MeshStandardMaterial({color:0xc084fc,emissive:0x9333ea,emissiveIntensity:1.1,roughness:.2}));
+    cry.scale.y=1.7; cry.position.y=s*1.22; g.add(cry);
+    g.position.set(x,0,z); g.rotation.y=ry; worldGroup.add(g); addCover(x,z,s*.62,s*.62,s); };
+  crate(-5,-16,1.5,.3); crate(-3.6,-16.4,1.1,-.2); crate(5,-16,1.5,-.3); crate(3.6,-16.4,1.1,.2);
+  crate(-13,12,1.4,.5); crate(13,12,1.4,-.5); crate(-21,-10,1.3,.1); crate(21,-10,1.3,-.1);
+  crate(-9,3,1.2,.8); crate(9,3,1.2,-.8);
+  const shelf=(x,z,ry)=>{ const g=new THREE.Group();
+    g.add(box(3.2,2.6,.55,mat(0x6e4f30,.85),0,1.3,0));
+    for(let i=0;i<4;i++) g.add(box(3.24,.1,.06,mat(0x543d24,.9),0,.4+i*.62,-.3)); // 背面の板
+    const cols=[0xc93b4a,0x2b6fc9,0x2f9e6e,0xf2b544,0x7c3aed,0xe8e2d2];
+    for(let r=0;r<3;r++){ g.add(box(3,.08,.6,mat(0x8a6a42,.85),0,.55+r*.75,.02));
+      for(let c=0;c<9;c++) g.add(box(.24,rand(.42,.6),.4,mat(cols[(r*3+c)%6],.8),-1.32+c*.33,.82+r*.75,.06)); }
+    g.position.set(x,0,z); g.rotation.y=ry; worldGroup.add(g); addCover(x,z,1.7,.5,2.6); };
+  shelf(-17,-2,1.25); shelf(17,-2,-1.25); shelf(-14,19,.55); shelf(14,19,-.55);
+  const planter=(x,z)=>{ const g=new THREE.Group();
+    g.add(box(2.4,.62,.9,mat(0x8a5a44,.9),0,.31,0));
+    g.add(box(2.2,.16,.7,mat(0x3d2c1e,1),0,.66,0));
+    for(let i=0;i<7;i++){ const f=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),
+      mat([0xf472b6,0xfbbf24,0xc084fc,0xffffff][i%4],.7,0,[0xf472b6,0xfbbf24,0xc084fc,0xffffff][i%4],.25));
+      f.position.set(-.95+i*.32,.92,(i%2?.16:-.16)); g.add(f);
+      g.add(box(.05,.3,.05,mat(0x3e7a3a,.9),-.95+i*.32,.76,(i%2?.16:-.16))); }
+    g.position.set(x,0,z); worldGroup.add(g); addCover(x,z,1.3,.55,.75); };
+  planter(-7,-9); planter(7,-9); planter(-15,17); planter(15,17);
+  const banner=(x,z,ry,col)=>{ const g=new THREE.Group();
+    g.add(box(.14,5.4,.14,mat(0x4a3a2c,.85),0,2.7,0));
+    const cloth=box(1.5,2.5,.06,mat(col,.85,0,col,.18),.82,3.9,0); g.add(cloth);
+    const star=new THREE.Mesh(new THREE.OctahedronGeometry(.3,0),
+      new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:1.2}));
+    star.scale.set(1,1.5,.35); star.position.set(.82,4.25,.06); g.add(star);
+    g.position.set(x,0,z); g.rotation.y=ry; worldGroup.add(g); addCover(x,z,.3,.3,5.4);
+    animProps.push({o:cloth,kind:'banner',ph:rand(0,6)}); };
+  banner(-12,-24,.4,0x5b21b6); banner(12,-24,-.4,0x1d4ed8); banner(-24,16,1.2,0xbe185d); banner(24,16,-1.2,0x047857);
+  const bench=(x,z,ry)=>{ const g=new THREE.Group();
+    for(let i=0;i<3;i++) g.add(box(2.6,.09,.32,mat(0xa87f4e,.8),0,.52,-.36+i*.36));
+    for(let i=0;i<2;i++) g.add(box(2.6,.28,.08,mat(0x9a7448,.8),0,.92+i*.34,-.52));
+    g.add(box(.12,.52,.8,mat(0x3c4656,.5,.6),-1.1,.26,0)); g.add(box(.12,.52,.8,mat(0x3c4656,.5,.6),1.1,.26,0));
+    g.position.set(x,0,z); g.rotation.y=ry; worldGroup.add(g); addCover(x,z,1.4,.55,.95); };
+  bench(-10,7,.6); bench(10,7,-.6); bench(0,-21,0);
+  // 中央ステージ段（見た目の高低差。登れる高さにしない遮蔽として扱う）
+  const stage=new THREE.Group();
+  stage.add(box(9,.5,5,mat(0x4a4066,.85),0,.25,0));
+  stage.add(box(9.4,.14,5.4,mat(0xfbbf24,.5,.3,0xf59e0b,.3),0,.55,0));
+  stage.position.set(0,0,-11); worldGroup.add(stage); addCover(0,-11,4.7,2.7,.62);
   // 空気中の魔法粒子(常時きらめく)
   const sparkGeo=new THREE.BufferGeometry(), sparkPos=[];
   for(let i=0;i<260;i++) sparkPos.push(rand(-ARENA,ARENA),rand(.4,7),rand(-ARENA,ARENA));
@@ -896,7 +963,7 @@ function makeStudent(def){
   const g=new THREE.Group(); // 魔法を使う学生(制服+ローブ風マント+魔女帽)
   const skin=mat(new THREE.Color(def.skin).getHex(),.65);
   const hairM=mat(new THREE.Color(def.hair).multiplyScalar(.5).getHex(),.95);
-  const main = mat(0x352a6e,.78);       // 紺紫のブレザー(制服×ローブ)
+  const main = mat(0x2b2160,.78);       // 紺紫のブレザー(制服×ローブ)
   const sub  = mat(0x2c2a55,.85);       // 下半身
   const accentM=mat(def.accent,.5,.1,def.accent,.25);
   // 脚・靴
@@ -905,11 +972,18 @@ function makeStudent(def){
     leg.position.set(sx,.92,0);
     leg.add(box(.24,.8,.27,sub,0,-.4,0));
     leg.add(box(.26,.13,.42,mat(0x4a2f4e,.65),0,-.86,.06));
+    leg.add(box(.27,.05,.2,accentM,0,-.79,.14)); // 靴の差し色
+    leg.add(box(.25,.3,.28,mat(0xf4f6fb,.85),0,-.62,0)); // ソックス
     g.add(leg);
   }
-  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.34,.5,.42,14,1,true),mat(0x352a6e,.85));
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.34,.5,.42,14,1,true),mat(0x2b2160,.85));
   skirt.position.y=1.0; skirt.castShadow=true; g.add(skirt);
-  const cape=box(.66,1.05,.06,new THREE.MeshStandardMaterial({color:0x4c2a85,roughness:.85,
+  for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; // スカートのプリーツ
+    const pl=box(.07,.4,.05,mat(0x2a2158,.85),Math.sin(a)*.44,1.0,Math.cos(a)*.44); pl.rotation.y=a; g.add(pl); }
+  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.24,.09,10,20),accentM);
+  scarf.rotation.x=Math.PI/2.15; scarf.position.y=1.52; scarf.castShadow=true; g.add(scarf);
+  const tail=box(.16,.55,.05,accentM,.18,1.18,-.34); tail.rotation.x=.3; tail.rotation.z=-.18; g.add(tail);
+  const cape=box(.66,1.05,.06,new THREE.MeshStandardMaterial({color:0x3d1f70,roughness:.85,
     transparent:true,opacity:.94,side:THREE.DoubleSide}),0,1.05,-.3);
   cape.rotation.x=.14; g.add(cape); // ローブ風マント
   // 胴
@@ -923,6 +997,8 @@ function makeStudent(def){
   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),accentM);
   gem.position.set(0,.6,.26); torso.add(gem); // 胸の魔法結晶
   torso.add(box(.66,.1,.4,accentM,0,.02,0)); // ベルト/帯
+  const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),accentM);
+  emblem.scale.set(1,1.5,.4); emblem.position.set(0,.42,-.22); torso.add(emblem); // 背中の紋章
   // 腕(肩ピボット)
   const armL=new THREE.Group(), armR=new THREE.Group();
   for(const [arm,sx] of [[armL,-.4],[armR,.4]]){
@@ -959,10 +1035,15 @@ function makeStudent(def){
   const hairTop=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),hairM);
   hairTop.scale.set(1,.78,1); hairTop.position.y=.24; hairTop.castShadow=true; headG.add(hairTop);
   headG.add(box(.56,.5,.14,hairM,0,-.05,-.24)); // 後ろ髪
+  for(const sx of [-1,1]){ // 横髪の束（シルエットを作る）
+    const strand=box(.13,.62,.2,hairM,sx*.3,-.22,.02); strand.rotation.z=sx*.1; headG.add(strand);
+    const tip=box(.11,.3,.16,hairM,sx*.34,-.62,.02); tip.rotation.z=sx*.22; headG.add(tip);
+  }
+  for(let i=0;i<5;i++){ const b=box(.1,.2,.06,hairM,-.2+i*.1,.22,.27); b.rotation.x=.25; headG.add(b); } // 前髪
   { // 魔女帽+リボン
-    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.5,.54,.06,20),mat(0x2a1850,.8));
+    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.5,.54,.06,20),mat(0x211243,.8));
     brim.position.y=.34; brim.castShadow=true; headG.add(brim);
-    const cone=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,16),mat(0x35206a,.8));
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,16),mat(0x2a1854,.8));
     cone.position.set(.05,.74,-.03); cone.rotation.z=-.16; cone.castShadow=true; headG.add(cone);
     const star=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),
       new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:1.3}));
@@ -1001,12 +1082,12 @@ function spawnEnemies(){
 }
 
 /* ================= ビューモデル(一人称の手元) ================= */
-let vm=null, vmKick=0, vmSwing=0, vmThrow=0, muzzle=null;
+let vm=null, vmKick=0, vmSwing=0, vmThrow=0, muzzle=null, muzzleLight=null, muzzleFlashT=0;
 function buildViewModel(){
   if(vm) camera.remove(vm);
   vm=new THREE.Group();
   const skin=mat(0xeebd96,.65);
-  const sleeve=mat(0x352a6e,.78);
+  const sleeve=mat(0x2b2160,.78);
   // 右腕+武器
   const arm=new THREE.Group(); arm.position.set(.37,-.4,-.66); arm.rotation.set(.42,-.12,0);
   const fore=box(.13,.13,.5,sleeve,0,0,.12); arm.add(fore);
@@ -1033,6 +1114,7 @@ function buildViewModel(){
       transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));
     glow.scale.set(.17,.17,1); glow.position.copy(cry.position); arm.add(glow);
     muzzle=new THREE.Object3D(); muzzle.position.set(0,.2,-.78); arm.add(muzzle);
+    muzzleLight=new THREE.PointLight(0xd8b4fe,0,7,2); muzzleLight.position.copy(muzzle.position); arm.add(muzzleLight);
   }
   vm.add(arm); vm.userData.arm=arm;
   // 左手(格闘・投げ用)
@@ -1115,7 +1197,8 @@ const aimTouch={active:false,id:null,lx:0,ly:0};
 /* 照準入力の集約先。目標角へ指数平滑(k=40: 75msで95%到達)で追従し、
    タッチの細かいジッターだけ消す。感度は従来どおり。弾は実際のG.yaw/pitch
    (=画面中央の照準)方向へ飛ぶので「照準の先に当たる」は壊れない。 */
-function addAim(dyaw,dpitch){ G.yawT+=dyaw; G.pitchT+=dpitch; clampPitchT(); }
+function addAim(dyaw,dpitch){ G.yawT+=dyaw; G.pitchT+=dpitch; clampPitchT();
+  G.aimVelX=clamp(G.aimVelX+dyaw*2.2,-1,1); G.aimVelY=clamp(G.aimVelY+dpitch*2.2,-1,1); }
 function clampPitchT(){ const lim=G.view==='tps'?[-.42,.8]:[-.95,.95]; G.pitchT=clamp(G.pitchT,lim[0],lim[1]); }
 function syncAim(){ G.yawT=G.yaw; G.pitchT=G.pitch; } // 開始/復活/死亡/権威同期で目標を合わせる
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -1337,8 +1420,23 @@ function hitmarker(kill){
   clearTimeout(hitmarker._t); hitmarker._t=setTimeout(()=>el.style.opacity=0,110);
 }
 function jump(){
-  if(G.mode!=='play'||!player.alive||!player.onGround)return;
-  player.vel.y=7.6; player.onGround=false; SFX.jump();
+  if(G.mode!=='play'||!player.alive)return;
+  G.jumpBuf=.14; // 入力バッファ（着地直前の押下を拾う）
+  if(player.onGround||G.coyote>0){ player.vel.y=7.6; player.onGround=false; G.coyote=0; G.jumpBuf=0; SFX.jump(); }
+}
+/* 射線が通るか（遮蔽AABBと線分の交差） */
+function losClear(ax,ay,az,bx,by,bz){
+  for(const c of covers){
+    const minx=c.x-c.hx,maxx=c.x+c.hx,minz=c.z-c.hz,maxz=c.z+c.hz;
+    let t0=0,t1=1;
+    for(const [o,d,mn,mx] of [[ax,bx-ax,minx,maxx],[az,bz-az,minz,maxz],[ay,by-ay,0,c.h]]){
+      if(Math.abs(d)<1e-6){ if(o<mn||o>mx){t0=2;break;} }
+      else{ let ta=(mn-o)/d,tb=(mx-o)/d; if(ta>tb)[ta,tb]=[tb,ta];
+        t0=Math.max(t0,ta); t1=Math.min(t1,tb); if(t0>t1)break; }
+    }
+    if(t0<=t1&&t1>0.02&&t0<0.98)return false;
+  }
+  return true;
 }
 function aimPoint(){
   // 画面中央の照準が指す先（敵・遮蔽・地面）を求める。三人称の肩越しズレ補正用
@@ -1363,16 +1461,20 @@ function aimPoint(){
 function aimDirFrom(from){ return aimPoint().sub(from).normalize(); }
 function shoot(){
   if(G.fireCd>0||!player.alive)return;
-  G.fireCd=.13; G.shots++; vmKick=1; SFX.shoot();
+  G.fireCd=.13; G.shots++; vmKick=1; SFX.shoot(); muzzleFlashT=1;
+  G.recoil=Math.min(1,G.recoil+.34); G.spread=Math.min(1,G.spread+.42);
   const from=eyePos(); from.y-=.12;
   const dir=aimDirFrom(from);
-  if(G.online){ netSendAction('shoot',{dx:dir.x,dy:dir.y,dz:dir.z}); G.pitch+=.003; G.pitchT+=.003; return; }
-  dir.x+=rand(-.004,.004); dir.y+=rand(-.004,.004); dir.z+=rand(-.004,.004); dir.normalize();
+  // 固定寄り反動: 跳ね上がり+左右の癖（学習可能）、回復はループ側
+  const kick=.006+G.recoil*.007, side=Math.sin(G.shots*1.7)*.0016*G.recoil;
+  G.pitch+=kick; G.pitchT+=kick; G.yaw+=side; G.yawT+=side;
+  if(G.online){ netSendAction('shoot',{dx:dir.x,dy:dir.y,dz:dir.z}); return; }
+  const sp=.0012+G.spread*.006;
+  dir.x+=rand(-sp,sp); dir.y+=rand(-sp,sp); dir.z+=rand(-sp,sp); dir.normalize();
   from.addScaledVector(dir,.6);
   spawnProjectile(from,dir.multiplyScalar(54),{owner:'player',dmg:12,kind:'shot',grav:0,life:1.6});
   const mp=new THREE.Vector3(); muzzle.getWorldPosition(mp);
   burst(mp,0xffd75e,5,2.2,.18,.13,0); burst(mp,0xd8b4fe,6,2.6,.22,.15,0);
-  G.pitch+=.003; G.pitchT+=.003;
 }
 function throwItem(){
   if(G.mode!=='play'||!player.alive||G.throwCd>0)return;
@@ -1429,7 +1531,7 @@ function spawnProjectile(from,vel,opt){
     core.scale.set(.7,.7,2.4); mesh.add(core);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xd8b4fe,
       transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
-    glow.scale.set(.72,.72,1); mesh.add(glow);
+    glow.scale.set(.46,.46,1); mesh.add(glow);
   }else if(opt.kind==='eraser'){ // 消しゴム+結晶
     mesh=new THREE.Group();
     mesh.add(box(.3,.16,.46,mat(0xf7f3ea,.8),0,0,0));
@@ -1462,11 +1564,12 @@ function spawnProjectile(from,vel,opt){
   mesh.position.copy(from); scene.add(mesh);
   projectiles.push({mesh,pos:mesh.position,vel:vel.clone(),...opt});
 }
-function damageEnemy(e,dmg,src){
+function damageEnemy(e,dmg,src,hs){
   if(!e.alive)return;
   e.hp-=dmg; e.flash=.14; G.hits++;
   hitmarker(e.hp<=0); SFX.hit();
-  floater(V3(e.pos.x,e.pos.y+2.1,e.pos.z),'-'+dmg,'#ffd75e');
+  floater(V3(e.pos.x,e.pos.y+2.1,e.pos.z),(hs?'CRIT ':'')+'-'+dmg,hs?'#ff5e7a':'#ffd75e');
+  e.lastHitT=G.time; if(e.hp>30&&Math.random()<.5)e.dodgeT=.3; // 被弾で回避を試みる
   burst(V3(e.pos.x,e.pos.y+1.3,e.pos.z),0xffd75e,7,3.4,.4,.14,5);
   burst(V3(e.pos.x,e.pos.y+1.3,e.pos.z),0xd8b4fe,9,3.8,.45,.16,4);
   addGauge(src==='melee'?7:4.5);
@@ -1488,7 +1591,11 @@ function updateEnemyHp(e){
   e.hpFg.scale.x=1.36*r;
   e.hpFg.material.color.setHex(r>.5?0x4ade80:r>.25?0xfbbf24:0xef4444);
 }
-function damagePlayer(dmg,fromName){
+function damagePlayer(dmg,fromName,fromPos){
+  if(fromPos){ const ang=Math.atan2(-(fromPos.x-player.pos.x),-(fromPos.z-player.pos.z));
+    let rel=ang-G.yaw; const el=$('dmgDir');
+    if(el){ el.style.transform=`rotate(${-rel}rad)`; el.style.opacity=1;
+      clearTimeout(damagePlayer._dt); damagePlayer._dt=setTimeout(()=>el.style.opacity=0,650); } }
   if(!player.alive||G.mode!=='play')return;
   player.hp-=dmg; SFX.hurt(); addGauge(3);
   $('vignette').style.opacity=.95;
@@ -1523,19 +1630,21 @@ function updateProjectiles(dt){
           const dx=p.pos.x-e.pos.x, dz=p.pos.z-e.pos.z;
           if(dx*dx+dz*dz<.42 && p.pos.y>e.pos.y&&p.pos.y<e.pos.y+2.05){
             if(p.aoe) explodeThrow(p);
-            else damageEnemy(e,p.pos.y>e.pos.y+1.5?Math.round(p.dmg*1.6):p.dmg,p.kind);
+            else { const hs=p.pos.y>e.pos.y+1.5;
+              if(hs&&p.owner==='player'){ SFX.headshot(); }
+              damageEnemy(e,hs?Math.round(p.dmg*1.6):p.dmg,p.kind,hs); }
             dead=true; break;
           } }
       }else if(player.alive){
         const dx=p.pos.x-player.pos.x, dz=p.pos.z-player.pos.z;
         if(dx*dx+dz*dz<.36 && p.pos.y>player.pos.y&&p.pos.y<player.pos.y+1.95){
-          if(p.aoe) explodeThrow(p); else damagePlayer(p.dmg,p.fromName);
+          if(p.aoe) explodeThrow(p); else damagePlayer(p.dmg,p.fromName,p.pos);
           dead=true;
         }
       }
     }
     if(p.kind==='shot'){ p.mesh.lookAt(p.pos.clone().add(p.vel));
-      if(Math.random()<.75) burst(p.pos,0xc084fc,1,.25,.22,.11,0); }
+      burst(p.pos,p.owner==='cpu'?0xf9a8d4:0xc084fc,1,.12,.3,.13,0); }
     if(p.spin){ p.mesh.rotation.x+=dt*11; p.mesh.rotation.z+=dt*7; }
     if(dead){ scene.remove(p.mesh); projectiles.splice(i,1); }
   }
@@ -1706,13 +1815,36 @@ function updateEnemy(e,dt){
   e.strafeT-=dt;
   if(e.strafeT<=0){ e.strafeT=rand(.6,1.6); e.strafe=Math.random()<.5?-1:1;
       e.flankWant=rand(6.5,11); if(Math.random()<.3)e.dodgeT=.32; }
+  // 役割分担: 0=詰める 1=距離を保つ 2=回り込む。HPが減ると遮蔽へ退く
+  if(e.role===undefined){ e.role=enemies.indexOf(e)%3; e.reactT=0; e.burst=0; e.coverT=0; e.lastHitT=-9; }
+  const eyeE=V3(e.pos.x,e.pos.y+1.45,e.pos.z), eyeP=eyePos();
+  const seen=player.alive&&losClear(eyeE.x,eyeE.y,eyeE.z,eyeP.x,eyeP.y,eyeP.z);
+  e.reactT=seen?e.reactT+dt:0; // 反応時間（見えてから撃つまで）
+  const hurt=e.hp<38||G.time-(e.lastHitT||-9)<1.2;
   let mv=V3(0,0,0);
-  const want = !player.alive ? 10 : (e.meleeRush>0 ? 1.6 : (e.flankWant||8.5));
-  if(true){
-    if(dist>want+1.5) mv.add(toP);
+  const want = !player.alive ? 10 : (e.meleeRush>0 ? 1.6 :
+    (e.role===0?6.5:e.role===1?11:9)+(e.flankWant?e.flankWant-8.5:0));
+  if(hurt&&player.alive&&e.meleeRush<=0){
+    // 一番近い遮蔽の裏（プレイヤー反対側）へ退いて回復を待つ
+    let best=null,bd=1e9;
+    for(const c of covers){ if(c.h<1.1)continue;
+      const d=Math.hypot(c.x-e.pos.x,c.z-e.pos.z); if(d<bd){bd=d;best=c;} }
+    if(best){ const away=V3(best.x-player.pos.x,0,best.z-player.pos.z).normalize();
+      const tx=best.x+away.x*(Math.max(best.hx,best.hz)+1.1), tz=best.z+away.z*(Math.max(best.hx,best.hz)+1.1);
+      mv.set(tx-e.pos.x,0,tz-e.pos.z);
+      if(mv.length()<.8)mv.set(-toP.z*e.strafe*.5,0,toP.x*e.strafe*.5); // 覗きの横移動
+    }
+  }else{
+    if(dist>want+1.5||!seen) mv.add(toP);
     else if(dist<want-2.5) mv.add(toP.clone().multiplyScalar(-1));
-    mv.add(V3(-toP.z,0,toP.x).multiplyScalar(e.strafe*.75));
+    const side=e.role===2?e.strafe*1.15:e.strafe*.75; // 回り込み役は横移動が大きい
+    mv.add(V3(-toP.z,0,toP.x).multiplyScalar(side));
   }
+  // 味方と重ならない（分離）
+  for(const o of enemies){ if(o===e||!o.alive)continue;
+    const dx=e.pos.x-o.pos.x,dz=e.pos.z-o.pos.z,d2=dx*dx+dz*dz;
+    if(d2<6.25&&d2>.001){ const d=Math.sqrt(d2); mv.x+=dx/d*.9; mv.z+=dz/d*.9; } }
+  e._seen=seen;
   if(Math.random()<dt*.06) e.meleeRush=2.2;         // たまに格闘で詰める
   if(e.meleeRush>0)e.meleeRush-=dt;
   if(e.dodgeT>0)e.dodgeT-=dt;
@@ -1738,8 +1870,11 @@ function updateEnemy(e,dt){
   if(!player.alive||G.mode!=='play')return;
   // 射撃
   e.shootCd-=dt;
-  if(e.shootCd<=0&&dist>3&&dist<34){
-    e.shootCd=rand(.55,1.05)/e.skill;
+  // 同時に撃ってくるのは最大2体まで（読める戦闘にする）
+  const shooters=enemies.filter(o=>o.alive&&o._seen&&o.reactT>.35).length;
+  if(e.shootCd<=0&&dist>3&&dist<34&&e._seen&&e.reactT>.38&&shooters<=3){
+    e.burst=(e.burst||0)+1;
+    e.shootCd=e.burst>=3?(e.burst=0,rand(.9,1.5)/e.skill):rand(.16,.24); // 3発バースト+間
     const from=V3(e.pos.x,e.pos.y+1.45,e.pos.z);
     const aim=eyePos().add(V3(rand(-1,1),rand(-.5,.4),rand(-1,1)).multiplyScalar(1.5-e.skill));
     const dir=aim.sub(from).normalize();
@@ -1764,7 +1899,7 @@ function updateEnemy(e,dt){
   e.meleeCd-=dt;
   if(dist<2.3&&e.meleeCd<=0){
     e.meleeCd=.85; e.armL.rotation.x=-2.4;
-    damagePlayer(13,e.def.name);
+    damagePlayer(13,e.def.name,e.pos);
     const push=toP.clone().multiplyScalar(4); player.vel.add(push);
   }
 }
@@ -1798,14 +1933,29 @@ function updatePlayer(dt){
   const speed=7.9*dash;
   const sin=Math.sin(G.yaw), cos=Math.cos(G.yaw);
   // 画面基準: 前 = (-sin,-cos) / 右 = (cos,-sin)
-  const mx=(-sin*iz+cos*ix)*speed, mz=(-cos*iz-sin*ix)*speed;
-  const accel=player.onGround?14:4; // 地上は即応（入力遅延なし）、空中は慣性
-  player.vel.x=damp(player.vel.x,mx,accel,dt);
-  player.vel.z=damp(player.vel.z,mz,accel,dt);
+  const wx=-sin*iz+cos*ix, wz=-cos*iz-sin*ix;
+  if(player.onGround){ // 地上: 加速は速く、止まるのも速い（摩擦と加速を分離）
+    const k=(ix||iz)?16:20;
+    player.vel.x=damp(player.vel.x,wx*speed,k,dt);
+    player.vel.z=damp(player.vel.z,wz*speed,k,dt);
+  }else{ // 空中: wish方向成分の不足分だけ弱く足して慣性を残す
+    const cur=player.vel.x*wx+player.vel.z*wz, add=speed-cur;
+    if(add>0){ const a=Math.min(add,26*dt); player.vel.x+=wx*a; player.vel.z+=wz*a; }
+  }
+  G.coyote=player.onGround?.12:Math.max(0,G.coyote-dt);
+  G.jumpBuf=Math.max(0,G.jumpBuf-dt);
+  if(G.jumpBuf>0&&G.coyote>0){ player.vel.y=7.6; player.onGround=false; G.coyote=0; G.jumpBuf=0; }
+  const wasAir=!player.onGround, fallV=player.vel.y;
   player.vel.y-=22*dt;
   player.pos.addScaledVector(player.vel,dt);
-  if(player.pos.y<=0){ if(!player.onGround&&player.vel.y<-6)G.shake=Math.max(G.shake,.04);
+  if(player.pos.y<=0){ if(wasAir){ if(fallV<-5){ G.landDip=Math.min(1,-fallV/16); SFX.land(); }
+      if(fallV<-10)G.shake=Math.max(G.shake,.04); }
     player.pos.y=0; player.vel.y=0; player.onGround=true; }
+  else if(player.pos.y>.02) player.onGround=false;
+  // 足音: 移動距離で刻む
+  const hsp=Math.hypot(player.vel.x,player.vel.z);
+  if(player.onGround&&hsp>2.2){ G.stepAcc+=hsp*dt;
+    if(G.stepAcc>(dash>1?3.4:2.7)){ G.stepAcc=0; SFX.step(dash>1); } }
   collide(player.pos,player.radius);
   bobPh+=dt*Math.hypot(player.vel.x,player.vel.z)*1.35;
   G.fireCd-=dt; G.throwCd-=dt; G.meleeCd-=dt;
@@ -1815,10 +1965,16 @@ function updatePlayer(dt){
   // ビューモデル演出
   vmKick=Math.max(0,vmKick-dt*7); vmSwing=Math.max(0,vmSwing-dt*4.2); vmThrow=Math.max(0,vmThrow-dt*3.4);
   if(vm){
-    const bobY=Math.sin(bobPh*2)*.012*clamp(Math.hypot(player.vel.x,player.vel.z)/7,0,1);
+    const bobAmt=clamp(Math.hypot(player.vel.x,player.vel.z)/7,0,1);
+    const bobY=Math.sin(bobPh*2)*.014*bobAmt, bobX=Math.cos(bobPh)*.01*bobAmt;
+    G.aimVelX=damp(G.aimVelX,0,9,dt); G.aimVelY=damp(G.aimVelY,0,9,dt);
+    G.recoil=damp(G.recoil,0,5.5,dt); G.spread=damp(G.spread,0,4.5,dt);
+    muzzleFlashT=Math.max(0,muzzleFlashT-dt*14);
+    if(muzzleLight)muzzleLight.intensity=muzzleFlashT*2.6;
     const arm=vm.userData.arm, fist=vm.userData.fist;
-    arm.position.set(.37,-.4+bobY,-.66+vmKick*.09);
-    arm.rotation.x=.42+vmKick*.22;
+    arm.position.set(.37+bobX+G.aimVelX*.05,-.4+bobY-G.aimVelY*.04-G.landDip*.05,-.66+vmKick*.11);
+    arm.rotation.x=.42+vmKick*.3+G.recoil*.12;
+    arm.rotation.y=-.12-G.aimVelX*.14;
     const sw=Math.sin(vmSwing*Math.PI);
     fist.position.set(-.4+sw*.46,-.52+sw*.24+bobY,-.58-sw*.3);
     fist.rotation.y=-sw*.9;
@@ -1915,6 +2071,7 @@ function loop(now){
     else if(a.kind==='orb'){ a.o.position.y=a.baseY+Math.sin(G.time*2+a.ph)*.14; }
     else if(a.kind==='island'){ a.o.position.y=a.baseY+Math.sin(G.time*.6+a.ph)*.8; }
     else if(a.kind==='ring'){ a.o.rotation.y+=dt*.55; }
+    else if(a.kind==='banner'){ a.o.rotation.y=Math.sin(G.time*1.6+a.ph)*.16; }
     else if(a.kind==='sparkles'){ a.o.rotation.y+=dt*.03;
       a.o.position.y=Math.sin(G.time*.8)*.35;
       a.o.material.opacity=.55+Math.sin(G.time*2.2)*.25; }
@@ -1959,6 +2116,15 @@ function loop(now){
     else if(player.alive){ camera.position.copy(eyePos()); camSmooth=null; }
     else camera.position.copy(eyePos()).add(V3(Math.sin(G.yaw)*3,1.6,Math.cos(G.yaw)*3));
     updateSelfModel(dt);
+    G.landDip=damp(G.landDip,0,7,dt);
+    const dashing=(keys.ShiftLeft||keys.ShiftRight||dashHeld)&&player.alive&&
+      Math.hypot(player.vel.x,player.vel.z)>8;
+    const baseFov=innerWidth>innerHeight?58:68;
+    const wantFov=baseFov+(dashing?4:0);
+    if(Math.abs(camera.fov-wantFov)>.05){ camera.fov=damp(camera.fov,wantFov,6,dt); camera.updateProjectionMatrix(); }
+    if(G.view==='fps'&&player.alive)camera.position.y-=G.landDip*.16;
+    const ch=$('cross');
+    if(ch)ch.style.setProperty('--sp',(5+G.spread*15+clamp(Math.hypot(player.vel.x,player.vel.z)-3,0,6)*1.1)+'px');
     camera.rotation.order='YXZ';
     camera.rotation.y=G.yaw+shx; camera.rotation.x=G.pitch+shy;
     camera.rotation.z=0; // 画面ロールなし（酔い防止）
@@ -2049,9 +2215,10 @@ setInterval(()=>{ if(!AC||G.mode!=='play')return;
     const st=bgmStep%32, when=bgmNext-AC.currentTime;
     if(st%4===0)tone(120,42,.16,'sine',.32,when);
     if(st%4===2)noise(.04,.07,6500,when);
-    const bass=[110,110,130.8,98][(st/8)|0];
+    const bass=[110,87.3,130.8,98][(st/8)|0];
     if(st%2===0)tone(bass,bass,.16,'triangle',.13,when);
-    const arp=[440,523.3,659.3,880,659.3,523.3,587.3,783.99][st%8];
+    const arpBase=[[440,523.3,659.3,880],[349.2,440,523.3,698.5],[523.3,659.3,784,1046.5],[392,493.9,587.3,784]][(st/8)|0];
+    const arp=arpBase[st%4]*(st%8>=4?1:0.5)*2;
     tone(arp,arp,.14,'sine',.045,when);
     bgmStep++; bgmNext+=spb;
   }
