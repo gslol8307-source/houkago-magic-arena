@@ -13,7 +13,7 @@
   .hidden{display:none!important}
 
   /* ---------- 共通パネル ---------- */
-  .panel{background:linear-gradient(160deg,rgba(24,22,64,.84),rgba(12,14,40,.88));backdrop-filter:blur(8px);
+  .panel{background:linear-gradient(160deg,rgba(24,20,56,.82),rgba(12,14,40,.86));backdrop-filter:blur(8px);
     border:1px solid rgba(170,170,255,.55);border-radius:18px;
     box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 34px rgba(147,51,234,.28),inset 0 1px 0 rgba(255,255,255,.18);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -38,7 +38,7 @@
     border:1px solid rgba(196,181,253,.65);color:#f5f3ff;
     background:linear-gradient(135deg,rgba(37,99,235,.5),rgba(147,51,234,.55));
     box-shadow:0 0 16px rgba(168,85,247,.32),inset 0 1px 0 rgba(255,255,255,.28)}
-  #startBtn{font-size:22px;padding:16px 54px;border-radius:16px}
+  #startBtn{font-size:23px;padding:17px 58px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#ec4899 60%,#7c3aed);box-shadow:0 10px 28px rgba(236,72,153,.45),inset 0 1px 0 rgba(255,255,255,.45)}
   #howto{margin:16px auto 0;text-align:left;font-size:12.5px;line-height:1.85;color:#c4d9f5;
     background:rgba(8,14,34,.55);border:1px solid rgba(140,190,255,.25);border-radius:12px;padding:10px 16px}
   #howto b{color:#fff}
@@ -115,25 +115,25 @@
   /* ---------- タッチ操作 ---------- */
   #touchUI{position:fixed;inset:0;z-index:25;pointer-events:none}
   #stickBase{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(96px + env(safe-area-inset-bottom));
-    width:124px;height:124px;border-radius:50%;border:2px solid rgba(190,225,255,.5);
+    width:104px;height:104px;border-radius:50%;border:2px solid rgba(190,225,255,.5);
     background:radial-gradient(circle,rgba(30,50,100,.25),rgba(16,28,60,.5));pointer-events:none}
-  #stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+  #stickKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;
     transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#cfeaff,#5b93d8 70%);
     box-shadow:0 4px 14px rgba(0,0,0,.5)}
   .tbtn{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    border-radius:50%;border:2px solid rgba(200,230,255,.65);color:#fff;font-weight:900;cursor:pointer;
-    background:radial-gradient(circle at 35% 30%,rgba(90,140,220,.75),rgba(34,64,130,.8));
+    border-radius:50%;border:1.5px solid rgba(220,225,255,.55);color:#fff;font-weight:900;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,rgba(70,80,140,.55),rgba(18,22,52,.62));
     box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);text-shadow:0 1px 3px rgba(0,0,0,.7)}
   .tbtn:active{filter:brightness(1.45)}
   .tbtn small{font-size:9px;font-weight:700;opacity:.85;letter-spacing:.08em}
   #btnFire{right:calc(22px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));
-    width:104px;height:104px;font-size:21px;letter-spacing:.06em;
+    width:90px;height:90px;font-size:19px;letter-spacing:.06em;
     background:radial-gradient(circle at 35% 30%,rgba(253,224,171,.95),rgba(217,70,239,.9) 55%,rgba(109,40,217,.92));border-color:rgba(245,208,254,.9)}
-  #btnMelee{right:calc(140px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));width:72px;height:72px;font-size:15px}
-  #btnThrow{right:calc(128px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));width:68px;height:68px;font-size:14px}
-  #btnJump{right:calc(36px + env(safe-area-inset-right));bottom:calc(204px + env(safe-area-inset-bottom));width:68px;height:68px;font-size:14px}
-  #btnDash{right:calc(214px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:60px;height:60px;font-size:13px}
-  #btnUlt{right:calc(216px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:66px;height:66px;font-size:14px;
+  #btnMelee{right:calc(122px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:14px}
+  #btnThrow{right:calc(112px + env(safe-area-inset-right));bottom:calc(142px + env(safe-area-inset-bottom));width:60px;height:60px;font-size:13px}
+  #btnJump{right:calc(30px + env(safe-area-inset-right));bottom:calc(180px + env(safe-area-inset-bottom));width:60px;height:60px;font-size:13px}
+  #btnDash{right:calc(186px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:12px}
+  #btnUlt{right:calc(188px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:13px;
     background:radial-gradient(circle at 35% 30%,rgba(120,90,160,.7),rgba(60,40,100,.8));border-color:rgba(200,170,255,.6)}
   #btnUlt.ready{background:radial-gradient(circle at 35% 30%,#fde68a,#d97706 75%);border-color:#fde68a;color:#431407;
     animation:ultPulse .7s ease-in-out infinite alternate}
@@ -198,7 +198,7 @@
     #titleCard{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:8px 22px;
       align-items:center;max-width:1020px;padding:10px 24px 8px;
       max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden}
-    .titleCol{min-width:0}
+    .titleCol{min-width:0}.titleMain{text-shadow:0 2px 14px rgba(0,0,0,.65)}
     #gameTitle{font-size:clamp(30px,4.6vw,42px)}
     #subTitle{font-size:11px;letter-spacing:.28em;margin:2px 0 0}
     #tagline{font-size:12px;line-height:1.5;margin:6px 0 10px}
@@ -245,18 +245,18 @@
     #comboNum{font-size:32px}
     #weaponBox{display:none}
     #stickBase{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));
-      top:auto;width:112px;height:112px}
+      top:auto;width:100px;height:100px}
     #btnFire{right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
-      width:96px;height:96px;font-size:19px}
-    #btnMelee{right:calc(126px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
-      left:auto;width:68px;height:68px;font-size:14px}
-    #btnThrow{right:calc(118px + env(safe-area-inset-right));bottom:calc(94px + env(safe-area-inset-bottom));
-      width:64px;height:64px;font-size:13px}
-    #btnJump{right:calc(28px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));
-      width:64px;height:64px;font-size:13px}
-    #btnDash{right:calc(196px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));
+      width:86px;height:86px;font-size:18px}
+    #btnMelee{right:calc(112px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
+      left:auto;width:56px;height:56px;font-size:12px}
+    #btnThrow{right:calc(106px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));
       width:58px;height:58px;font-size:12px}
-    #btnUlt{right:calc(202px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
+    #btnJump{right:calc(24px + env(safe-area-inset-right));bottom:calc(114px + env(safe-area-inset-bottom));
+      width:58px;height:58px;font-size:12px}
+    #btnDash{right:calc(172px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));
+      width:54px;height:54px;font-size:11px}
+    #btnUlt{right:calc(178px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
       left:auto;width:62px;height:62px;font-size:13px}
   }
 
@@ -325,7 +325,7 @@
     <div class="titleCol titleMain">
     <h1 id="gameTitle">放課後魔法アリーナ</h1>
     <div id="subTitle">MAGIC AFTER SCHOOL ARENA</div>
-    <div id="tagline">学校と魔法が合体した、放課後の魔法学校アリーナ。<br>輪ゴム魔法銃で撃って、近くは格闘コンボ。消しゴム結晶も惑星も全部武器になる。</div>
+    <div id="tagline">夕焼けの校庭で、輪ゴム魔法銃と格闘コンボ。<br>消しゴム結晶も惑星も、全部武器になる。</div>
     <div id="rotateHint">横画面にすると遊びやすいよ<small>スマホを横向きにすると、ボタン配置が対戦用に広がるよ。そのまま縦でも遊べるよ。</small></div>
     <div class="mergeRow">
       <span class="mergeChip">校舎 × 魔法陣</span>
@@ -340,7 +340,7 @@
     <div class="titleCol titleSide">
     <div id="onlineBox">
       <h3>オンライン対戦（2〜4人）</h3>
-      <p>NEONのサーバー（WebSocket）を使って友達と対戦。どちらかが5秒以内にWebSocketを使えない場合は、自動でP2P接続に切り替わるよ。ルームを作ってコードを教えるか、コードを入れて参加してね。NEONアカウントは不要。</p>
+      <p>友達と2〜4人対戦。コードを教えて合流しよう（繋がらない環境では自動でP2Pに切替）。</p>
       <div class="onlineRow"><input id="nameInput" maxlength="12" placeholder="名前（例: う）" autocomplete="off"></div>
       <div class="onlineRow">
         <button class="btn" id="createRoomBtn" style="flex:1">ルームを作る</button>
@@ -356,7 +356,7 @@
       <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
       スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v0.8 FPS底上げ版 ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v0.9 見た目作り直し版 ― う × へろ HERO</div>
     </div>
   </div>
 </div>

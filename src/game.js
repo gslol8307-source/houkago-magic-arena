@@ -1,5 +1,5 @@
 'use strict';
-/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v0.8 FPS底上げ版
+/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v0.9 見た目作り直し版
    う × へろ HERO / CPU対戦＋オンライン対戦（WebSocket基本、使えなければP2P）。
    世界観切り替えは廃止し、校舎・黒板・机と魔法陣・浮遊結晶・塔を
    同じステージに同時に出す「放課後の魔法学校」1世界にした。 */
@@ -37,7 +37,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.18;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(74, 1, .08, 400);
 scene.add(camera);
@@ -121,38 +121,42 @@ const dotTex = canvasTex(64,64,(x)=>{ const g=x.createRadialGradient(32,32,2,32,
   g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); });
 
 function mergedGroundTex(){ return canvasTex(1024,1024,(x,w,h)=>{
-  // 校庭アスファルト
-  x.fillStyle='#2e3448'; x.fillRect(0,0,w,h);
-  const tint=x.createRadialGradient(w/2,h/2,80,w/2,h/2,w*.72);
-  tint.addColorStop(0,'rgba(124,58,237,.07)'); tint.addColorStop(.62,'rgba(40,60,110,.06)');
-  tint.addColorStop(1,'rgba(20,12,48,.28)'); x.fillStyle=tint; x.fillRect(0,0,w,h);
-  for(let i=0;i<9000;i++){ x.fillStyle=`rgba(${150+Math.random()*70|0},${155+Math.random()*60|0},${190+Math.random()*60|0},.12)`;
+  // 夕日に照らされる校庭の舗装タイル（紫一色をやめる）
+  x.fillStyle='#5b6076'; x.fillRect(0,0,w,h);
+  const tile=128;
+  for(let ty=0;ty<h/tile;ty++)for(let tx=0;tx<w/tile;tx++){
+    const v=((tx+ty)%2)?6:-4;
+    x.fillStyle=`rgb(${92+v},${96+v},${118+v})`;
+    x.fillRect(tx*tile,ty*tile,tile,tile);
+    const g=x.createLinearGradient(tx*tile,ty*tile,tx*tile+tile,ty*tile+tile);
+    g.addColorStop(0,'rgba(255,190,140,.13)'); g.addColorStop(1,'rgba(30,30,70,.14)');
+    x.fillStyle=g; x.fillRect(tx*tile,ty*tile,tile,tile);
+  }
+  x.strokeStyle='rgba(28,30,52,.55)'; x.lineWidth=3;
+  for(let i=0;i<=8;i++){ x.beginPath();x.moveTo(i*tile,0);x.lineTo(i*tile,h);x.stroke();
+    x.beginPath();x.moveTo(0,i*tile);x.lineTo(w,i*tile);x.stroke(); }
+  for(let i=0;i<7000;i++){ x.fillStyle=`rgba(255,230,200,${Math.random()*.10})`;
     x.fillRect(Math.random()*w,Math.random()*h,2,2); }
-  for(let i=0;i<240;i++){ x.fillStyle=`rgba(233,213,255,${Math.random()*.55})`;
-    x.beginPath(); x.arc(Math.random()*w,Math.random()*h,Math.random()*2+.6,0,7); x.fill(); }
-  // 舗装の継ぎ目と汚れ（平坦さ対策）
-  for(let i=0;i<70;i++){ x.fillStyle=`rgba(0,0,0,${.04+Math.random()*.09})`;
-    x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,rand(30,130),rand(14,60),rand(0,3),0,7); x.fill(); }
-  for(let i=0;i<46;i++){ x.strokeStyle=`rgba(0,0,0,${.12+Math.random()*.16})`; x.lineWidth=rand(1,3);
-    const cx=Math.random()*w, cy=Math.random()*h; x.beginPath(); x.moveTo(cx,cy);
-    x.lineTo(cx+rand(-90,90),cy+rand(-40,40)); x.stroke(); }
-  x.strokeStyle='rgba(190,200,255,.16)'; x.lineWidth=2;
-  for(let i=0;i<=8;i++){ x.beginPath();x.moveTo(i*w/8,0);x.lineTo(i*w/8,h);x.stroke();
-    x.beginPath();x.moveTo(0,i*h/8);x.lineTo(w,i*h/8);x.stroke(); }
-  // コートライン(学校)
-  x.strokeStyle='rgba(255,255,255,.22)'; x.lineWidth=4;
-  x.strokeRect(90,90,w-180,h-180);
-  x.beginPath(); x.moveTo(90,h/2); x.lineTo(w-90,h/2); x.stroke();
-  x.strokeStyle='rgba(255,190,80,.9)'; x.strokeRect(w/2-170,90,340,240); x.strokeRect(w/2-170,h-330,340,240);
-  // 魔法陣(魔法)をコート中央と四隅に重ねる
-  drawMagicCircle(x,w/2,h/2,300,'rgba(216,180,254,.92)');
-  drawMagicCircle(x,w/2,h/2,196,'rgba(168,85,247,.8)');
-  drawMagicCircle(x,w/2,h/2,104,'rgba(251,191,36,.75)');
-  for(const [cx,cy] of [[150,150],[w-150,150],[150,h-150],[w-150,h-150]])
-    drawMagicCircle(x,cx,cy,74,'rgba(147,197,253,.65)');
+  for(let i=0;i<40;i++){ x.fillStyle=`rgba(20,18,40,${.05+Math.random()*.07})`;
+    x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,rand(26,100),rand(10,44),rand(0,3),0,7); x.fill(); }
+  // コートライン（白は控えめに）
+  x.strokeStyle='rgba(255,255,255,.30)'; x.lineWidth=5;
+  x.strokeRect(96,96,w-192,h-192);
+  x.beginPath(); x.moveTo(96,h/2); x.lineTo(w-96,h/2); x.stroke();
+  x.beginPath(); x.arc(w/2,h/2,120,0,7); x.stroke();
+  // 魔法陣は中央に1つだけ、金と紫で細く光らせる
+  drawMagicCircle(x,w/2,h/2,230,'rgba(251,191,36,.42)');
+  drawMagicCircle(x,w/2,h/2,156,'rgba(216,180,254,.40)');
+  // 四隅のスポーンパッド
+  for(const [cx,cy] of [[150,150],[w-150,150],[150,h-150],[w-150,h-150]]){
+    x.strokeStyle='rgba(125,211,252,.8)'; x.lineWidth=6;
+    x.beginPath(); x.arc(cx,cy,58,0,7); x.stroke();
+    x.strokeStyle='rgba(255,255,255,.5)'; x.lineWidth=3;
+    x.beginPath(); x.arc(cx,cy,42,0,7); x.stroke();
+  }
 });}
 function drawMagicCircle(x,cx,cy,r,color){
-  x.save(); x.strokeStyle=color; x.shadowColor=color; x.shadowBlur=14;
+  x.save(); x.strokeStyle=color; x.shadowColor=color; x.shadowBlur=6;
   x.lineWidth=5; x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); x.stroke();
   x.lineWidth=2.5; x.beginPath(); x.arc(cx,cy,r*.9,0,Math.PI*2); x.stroke();
   x.beginPath();
@@ -182,7 +186,7 @@ function buildingTex(base,win){ return canvasTex(1024,512,(x,w,h)=>{
   for(let r=0;r<3;r++) for(let c=0;c<9;c++){
     const px=42+c*108, py=42+r*140;
     x.fillStyle='#f5f0e2'; x.fillRect(px-5,py-5,84,104);
-    const lit=((r*7+c*3)%5===0);
+    const lit=((r*7+c*3)%3!==0);
     const g=x.createLinearGradient(px,py,px+74,py+94);
     if(lit){ g.addColorStop(0,'#ffe9b0'); g.addColorStop(1,'#f5b95e'); }
     else{ g.addColorStop(0,win); g.addColorStop(.55,'#8fb8d9'); g.addColorStop(1,'#4a6f96'); }
@@ -276,7 +280,7 @@ function clearWorld(){
 }
 function skyDome(top,bottom,mid){
   const t=canvasTex(32,512,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,top); g.addColorStop(.52,mid||bottom); g.addColorStop(.78,bottom); g.addColorStop(1,bottom);
+    g.addColorStop(0,top); g.addColorStop(.34,mid||bottom); g.addColorStop(.5,'#c65d8f'); g.addColorStop(.58,bottom); g.addColorStop(.66,'#ffd9a0'); g.addColorStop(1,bottom);
     x.fillStyle=g; x.fillRect(0,0,w,h); });
   const m=new THREE.Mesh(new THREE.SphereGeometry(220,24,16),
     new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false}));
@@ -284,11 +288,17 @@ function skyDome(top,bottom,mid){
 }
 function buildMergedArena(){
   // 放課後の夕空: 上は星空の藍、水平線は夕焼け
-  scene.fog=new THREE.Fog(0x3a3560,70,205);
-  skyDome('#0a1230','#f59a5c','#3b2f6e');
-  hemi=new THREE.HemisphereLight(0xaebfff,0x3d2f28,.5); scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xffb877,1.75);
-  sun.position.set(38,52,24); sun.castShadow=true;
+  scene.fog=new THREE.Fog(0x51386b,62,190);
+  skyDome('#0d1848','#ff9a5c','#38306e');
+  const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xffb877,
+    transparent:true,opacity:.95,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
+  sunGlow.scale.set(120,120,1); sunGlow.position.set(-150,42,-120); worldGroup.add(sunGlow);
+  const sunCore=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xfff3d6,
+    transparent:true,opacity:1,depthWrite:false,fog:false}));
+  sunCore.scale.set(34,34,1); sunCore.position.copy(sunGlow.position); worldGroup.add(sunCore);
+  hemi=new THREE.HemisphereLight(0xffd9b8,0x2e3350,.62); scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffbe82,2.05);
+  sun.position.set(-44,34,-20); sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:5,far:130}); sun.shadow.normalBias=.03;
   sun.shadow.bias=-.0004; scene.add(sun);
@@ -300,7 +310,7 @@ function buildMergedArena(){
   const grass=new THREE.Mesh(new THREE.PlaneGeometry(440,440),mat(0x3d6b52,.95));
   grass.rotation.x=-Math.PI/2; grass.position.y=-.06; grass.receiveShadow=true; worldGroup.add(grass);
   // 校舎(北)と街並み
-  const schoolMat=new THREE.MeshStandardMaterial({map:buildingTex('#e8dcc4','#9fd0ee'),roughness:.85});
+  const schoolMat=new THREE.MeshStandardMaterial({map:buildingTex('#d9c29c','#9fd0ee'),roughness:.85});
   const school=box(76,17,8,schoolMat,0,8.5,-ARENA-7); worldGroup.add(school);
   worldGroup.add(box(78,1.2,10,mat(0x5b3a8e,.75,.05,0x4c1d95,.18),0,17.4,-ARENA-7));
   worldGroup.add(box(16,3.4,.6,mat(0x274b73,.6),0,14.6,-ARENA-2.8)); // 校名看板
@@ -372,7 +382,7 @@ function buildMergedArena(){
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.34*s,2.6*s,8),mat(0x6b4a2c,.95));
     trunk.position.y=1.3*s; trunk.castShadow=true; g.add(trunk);
     [[0,3.6,0,1.7],[-1,3,.3,1.2],[1,3.1,-.3,1.25],[.2,4.5,.2,1.15]].forEach(c=>{
-      const m=new THREE.Mesh(new THREE.SphereGeometry(c[3]*s,14,10),mat([0x4e8f3e,0xd97ba6,0x7c5cbf,0x5aa469][Math.random()*4|0],.95));
+      const m=new THREE.Mesh(new THREE.SphereGeometry(c[3]*s,14,10),mat([0xf2a7c3,0xe88bb0,0x5aa469,0x6fbf73][Math.random()*4|0],.95));
       m.position.set(c[0]*s,c[1]*s,c[2]*s); m.castShadow=true; g.add(m); });
     g.position.set(x,0,z); worldGroup.add(g); addCover(x,z,.45,.45,2.6); };
   [[-24,-24,1.1],[24,-24,1],[-25,22,1.15],[25,22,1.05],[-27,4,.9],[27,4,.95]].forEach(t=>tree(t[0],t[1],t[2]));
@@ -430,7 +440,7 @@ function buildMergedArena(){
     const c=new THREE.Mesh(new THREE.OctahedronGeometry(s,0),
       new THREE.MeshStandardMaterial({color:col,roughness:.16,metalness:.25,
         emissive:col,emissiveIntensity:.38,transparent:true,opacity:.98}));
-    c.scale.set(.6,1.2,.6); c.castShadow=true; g.add(c);
+    c.scale.set(.44,.92,.44); c.castShadow=true; g.add(c);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(s*.85,.04,8,36),
       new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.85}));
     ring.rotation.x=Math.PI/2.4; g.add(ring);
@@ -537,6 +547,77 @@ function buildMergedArena(){
   stage.add(box(9,.5,5,mat(0x4a4066,.85),0,.25,0));
   stage.add(box(9.4,.14,5.4,mat(0xfbbf24,.5,.3,0xf59e0b,.3),0,.55,0));
   stage.position.set(0,0,-11); worldGroup.add(stage); addCover(0,-11,4.7,2.7,.62);
+  /* ===== v0.9 密度追加: 校舎の立体感・前景・遠景 ===== */
+  { // 校舎ファサード: 柱・玄関・階段・時計・垂れ幕
+    for(let i=-4;i<=4;i++){ if(i===0)continue;
+      const col=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,13,10),mat(0xe6d7ba,.85));
+      col.position.set(i*8,6.5,-ARENA-2.4); col.castShadow=true; col.receiveShadow=true; worldGroup.add(col);
+      worldGroup.add(box(1.3,.8,1.3,mat(0xc9b48e,.85),i*8,.4,-ARENA-2.4));
+      worldGroup.add(box(1.3,.8,1.3,mat(0xc9b48e,.85),i*8,13.2,-ARENA-2.4));
+    }
+    worldGroup.add(box(80,1.1,2.2,mat(0x8a5a44,.8),0,13.9,-ARENA-2.6)); // 軒
+    // 玄関ポーチ
+    worldGroup.add(box(12,.5,5,mat(0xb8a888,.9),0,.25,-ARENA+1.2));
+    worldGroup.add(box(10,.5,3.6,mat(0xc4b494,.9),0,.7,-ARENA+.6));
+    worldGroup.add(box(7,5.4,.5,mat(0x4a3220,.7),0,3.4,-ARENA-2.9));
+    for(const dx of [-1.8,1.8]) worldGroup.add(box(3,4.6,.2,
+      new THREE.MeshStandardMaterial({color:0x9fd8f2,roughness:.2,emissive:0xffc46b,emissiveIntensity:.35}),dx,3.2,-ARENA-2.6));
+    const porchRoof=box(11,.5,4.6,mat(0x5b3a8e,.7,.05,0x4c1d95,.15),0,6.6,-ARENA-.8); worldGroup.add(porchRoof);
+    // 時計塔（中央上部）
+    worldGroup.add(box(5,6,3,mat(0xe8dcc4,.85),0,20,-ARENA-6));
+    const clockFace=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.25,28),mat(0xfff6e0,.5));
+    clockFace.rotation.x=Math.PI/2; clockFace.position.set(0,20.6,-ARENA-4.4); worldGroup.add(clockFace);
+    worldGroup.add(box(.16,1.3,.1,mat(0x2b2160,.6),0,21,-ARENA-4.2));
+    const hand2=box(.16,1,.1,mat(0x2b2160,.6),.35,20.4,-ARENA-4.2); hand2.rotation.z=-1.1; worldGroup.add(hand2);
+    const clockRoof=new THREE.Mesh(new THREE.ConeGeometry(3.6,3.4,4),mat(0x7c3aed,.6,.1,0x5b21b6,.3));
+    clockRoof.rotation.y=Math.PI/4; clockRoof.position.set(0,24.6,-ARENA-6); clockRoof.castShadow=true; worldGroup.add(clockRoof);
+    // 垂れ幕（校舎前面）
+    for(const [bx,col] of [[-20,0x5b21b6],[-12,0xbe185d],[12,0x1d4ed8],[20,0x047857]]){
+      const cloth=box(2.2,7,.12,mat(col,.85,0,col,.22),bx,9,-ARENA-2.2); worldGroup.add(cloth);
+      const star=new THREE.Mesh(new THREE.OctahedronGeometry(.55,0),
+        new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:1.2}));
+      star.scale.set(1,1.5,.3); star.position.set(bx,11,-ARENA-2); worldGroup.add(star);
+      animProps.push({o:cloth,kind:'banner',ph:bx});
+    }
+  }
+  { // 前景: スポーン側ゲート（左右の柱+旗）で最初の画面に額縁を作る。正面は塞がない
+    for(const sx of [-1,1]){
+      const g=new THREE.Group();
+      g.add(box(1.1,5.6,1.1,mat(0x55467e,.8),0,2.8,0));
+      g.add(box(1.6,.6,1.6,mat(0xfbbf24,.5,.3,0xf59e0b,.35),0,5.9,0));
+      const orb=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),
+        new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffc46b,emissiveIntensity:1.8}));
+      orb.position.y=6.8; g.add(orb);
+      const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xffc46b,
+        transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));
+      glow.scale.set(3.2,3.2,1); glow.position.y=6.8; g.add(glow);
+      const cloth=box(.08,3.4,1.6,mat(sx<0?0xbe185d:0x1d4ed8,.85,0,sx<0?0xbe185d:0x1d4ed8,.25),sx*.85,3.6,0);
+      g.add(cloth); animProps.push({o:cloth,kind:'banner',ph:sx*2});
+      g.scale.setScalar(.82); g.position.set(sx*10.5,0,19); worldGroup.add(g); addCover(sx*10.5,19,.6,.6,4.6);
+    }
+    // 生垣と柵（境界を読みやすく）
+    for(let i=-5;i<=5;i++){ if(Math.abs(i)<2)continue;
+      const hedge=new THREE.Mesh(new THREE.SphereGeometry(1.15,12,9),mat(0x3e7a4a,.95));
+      hedge.scale.set(1.5,.75,1); hedge.position.set(i*5.6,.65,28.5); hedge.castShadow=true; worldGroup.add(hedge);
+    }
+    for(const sx of [-1,1]) for(let i=-4;i<=4;i++){
+      const hedge=new THREE.Mesh(new THREE.SphereGeometry(1.15,12,9),mat(0x457f4e,.95));
+      hedge.scale.set(1,.75,1.5); hedge.position.set(sx*28.5,.65,i*6.4); hedge.castShadow=true; worldGroup.add(hedge);
+    }
+  }
+  { // 遠景: 山並みと街の塔（シルエット＋灯り）
+    for(let i=0;i<9;i++){ const a=i/9*Math.PI*2+.3;
+      const mtn=new THREE.Mesh(new THREE.ConeGeometry(rand(26,44),rand(20,38),6),mat(0x3d3266,1));
+      mtn.position.set(Math.cos(a)*150,6,Math.sin(a)*150); worldGroup.add(mtn);
+    }
+    for(let i=0;i<14;i++){ const a=rand(0,Math.PI*2), r=rand(78,112), h=rand(14,34);
+      if(Math.abs(Math.sin(a))<.25&&Math.cos(a)<0)continue;
+      const tw=box(rand(8,13),h,rand(8,13),
+        new THREE.MeshStandardMaterial({map:buildingTex('#8d84a8','#ffe2a8'),roughness:.95}),
+        Math.cos(a)*r,h/2,Math.sin(a)*r);
+      tw.rotation.y=rand(0,3); worldGroup.add(tw);
+    }
+  }
   // 空気中の魔法粒子(常時きらめく)
   const sparkGeo=new THREE.BufferGeometry(), sparkPos=[];
   for(let i=0;i<260;i++) sparkPos.push(rand(-ARENA,ARENA),rand(.4,7),rand(-ARENA,ARENA));
@@ -560,119 +641,156 @@ function buildWorld(){
 
 /* ================= キャラクター ================= */
 const CPU_DEFS=[
-  {name:'へろ', hair:'#2b2b3a', eye:'#7c3aed', accent:0x7c3aed, skin:'#ffd9c0'},
-  {name:'アオイ', hair:'#3b2a1e', eye:'#2563eb', accent:0x2563eb, skin:'#ffe3c8'},
-  {name:'ミドリ', hair:'#173d2a', eye:'#059669', accent:0x059669, skin:'#ffd9c0'},
+  {name:'へろ', hair:'#4a3a6e', eye:'#7c3aed', accent:0x7c3aed, skin:'#ffd9c0'},
+  {name:'アオイ', hair:'#6e4a2e', eye:'#2563eb', accent:0x2563eb, skin:'#ffe3c8'},
+  {name:'ミドリ', hair:'#2e6e4a', eye:'#059669', accent:0x059669, skin:'#ffd9c0'},
 ];
 function makeStudent(def){
-  const g=new THREE.Group(); // 魔法を使う学生(制服+ローブ風マント+魔女帽)
-  const skin=mat(new THREE.Color(def.skin).getHex(),.65);
-  const hairM=mat(new THREE.Color(def.hair).multiplyScalar(.5).getHex(),.95);
-  const main = mat(0x2b2160,.78);       // 紺紫のブレザー(制服×ローブ)
-  const sub  = mat(0x2c2a55,.85);       // 下半身
-  const accentM=mat(def.accent,.5,.1,def.accent,.25);
-  // 脚・靴
+  // v0.9: 箱の集合をやめ、丸みのあるパーツで顔・髪・制服・シルエットを作る
+  const g=new THREE.Group();
+  const skin=mat(new THREE.Color(def.skin).getHex(),.6);
+  const hairM=mat(new THREE.Color(def.hair).getHex(),.9);
+  const hairHi=mat(new THREE.Color(def.hair).lerp(new THREE.Color(0xffffff),.28).getHex(),.85);
+  const jacket=mat(0x252b52,.72);
+  const skirtM=mat(new THREE.Color(def.accent).multiplyScalar(.55).getHex(),.82);
+  const accentM=mat(def.accent,.45,.1,def.accent,.35);
+  const white=mat(0xf7f4ec,.8);
+  const sph=(r,m,x,y,z,sx,sy,sz)=>{ const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);
+    o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); o.castShadow=true; return o; };
+  const cyl=(rt,rb,h,m,x,y,z)=>{ const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,14),m);
+    o.position.set(x,y,z); o.castShadow=true; return o; };
+  // 脚（肌＋ソックス＋丸い靴）
   const legL=new THREE.Group(), legR=new THREE.Group();
-  for(const [leg,sx] of [[legL,-.17],[legR,.17]]){
-    leg.position.set(sx,.92,0);
-    leg.add(box(.24,.8,.27,sub,0,-.4,0));
-    leg.add(box(.26,.13,.42,mat(0x4a2f4e,.65),0,-.86,.06));
-    leg.add(box(.27,.05,.2,accentM,0,-.79,.14)); // 靴の差し色
-    leg.add(box(.25,.3,.28,mat(0xf4f6fb,.85),0,-.62,0)); // ソックス
+  for(const [leg,sx] of [[legL,-.16],[legR,.16]]){
+    leg.position.set(sx,.98,0);
+    leg.add(cyl(.105,.09,.52,skin,0,-.3,0));
+    leg.add(cyl(.095,.085,.34,white,0,-.68,0));
+    leg.add(cyl(.1,.1,.07,accentM,0,-.54,0));
+    const shoe=sph(.13,mat(0x5a3049,.55),0,-.92,.07,1,.62,1.7); leg.add(shoe);
+    leg.add(sph(.07,accentM,0,-.86,.2,1,.6,1));
     g.add(leg);
   }
-  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.34,.5,.42,14,1,true),mat(0x2b2160,.85));
-  skirt.position.y=1.0; skirt.castShadow=true; g.add(skirt);
-  for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; // スカートのプリーツ
-    const pl=box(.07,.4,.05,mat(0x2a2158,.85),Math.sin(a)*.44,1.0,Math.cos(a)*.44); pl.rotation.y=a; g.add(pl); }
-  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.24,.09,10,20),accentM);
-  scarf.rotation.x=Math.PI/2.15; scarf.position.y=1.52; scarf.castShadow=true; g.add(scarf);
-  const tail=box(.16,.55,.05,accentM,.18,1.18,-.34); tail.rotation.x=.3; tail.rotation.z=-.18; g.add(tail);
-  const cape=box(.66,1.05,.06,new THREE.MeshStandardMaterial({color:0x3d1f70,roughness:.85,
-    transparent:true,opacity:.94,side:THREE.DoubleSide}),0,1.05,-.3);
-  cape.rotation.x=.14; g.add(cape); // ローブ風マント
-  // 胴
-  const torso=new THREE.Group(); torso.position.y=.92; g.add(torso);
-  torso.add(box(.62,.68,.36,main,0,.34,0));
-  torso.add(box(.34,.6,.05,mat(0xf4f6fb,.8),0,.36,.19)); // 白シャツ
-  torso.add(box(.11,.42,.05,mat(0xc93b4a,.7),0,.4,.22)); // ネクタイ
-  torso.add(box(.16,.12,.05,mat(0xc93b4a,.7),0,.62,.22));
-  torso.add(box(.05,.56,.06,mat(0xfbbf24,.35,.7,0xf59e0b,.35),-.2,.34,.2)); // 金の縁取り
-  torso.add(box(.05,.56,.06,mat(0xfbbf24,.35,.7,0xf59e0b,.35),.2,.34,.2));
-  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),accentM);
-  gem.position.set(0,.6,.26); torso.add(gem); // 胸の魔法結晶
-  torso.add(box(.66,.1,.4,accentM,0,.02,0)); // ベルト/帯
-  const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),accentM);
-  emblem.scale.set(1,1.5,.4); emblem.position.set(0,.42,-.22); torso.add(emblem); // 背中の紋章
-  // 腕(肩ピボット)
+  // スカート（円錐＋裾＋プリーツの陰影）
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.56,.46,20,1,true),
+    new THREE.MeshStandardMaterial({color:skirtM.color,roughness:.82,side:THREE.DoubleSide}));
+  skirt.position.y=1.08; skirt.castShadow=true; g.add(skirt);
+  const hem=new THREE.Mesh(new THREE.TorusGeometry(.55,.035,8,28),accentM);
+  hem.rotation.x=Math.PI/2; hem.position.y=.86; g.add(hem);
+  for(let i=0;i<10;i++){ const a=i/10*Math.PI*2;
+    const pl=cyl(.012,.03,.44,mat(0xffffff,.8),Math.sin(a)*.47,1.07,Math.cos(a)*.47);
+    pl.material=skirtM; pl.rotation.z=Math.sin(a)*.5; pl.rotation.x=-Math.cos(a)*.5; g.add(pl); }
+  // 胴（絞りのあるジャケット＋白シャツ＋リボン）
+  const torso=new THREE.Group(); torso.position.y=.98; g.add(torso);
+  torso.add(cyl(.27,.35,.66,jacket,0,.36,0));
+  torso.add(sph(.27,jacket,0,.68,0,1.15,.55,.9)); // 肩
+  const shirt=sph(.24,white,0,.42,.14,.72,1.15,.55); torso.add(shirt);
+  torso.add(cyl(.36,.38,.1,accentM,0,.05,0)); // 帯
+  const bow=new THREE.Group();
+  bow.add(sph(.09,mat(0xc93b4a,.65),-.1,0,0,1.5,.8,.5));
+  bow.add(sph(.09,mat(0xc93b4a,.65),.1,0,0,1.5,.8,.5));
+  bow.add(sph(.055,mat(0xa82c3c,.65),0,0,.02)); bow.position.set(0,.62,.3); torso.add(bow);
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.085,0),accentM);
+  gem.scale.y=1.6; gem.position.set(0,.4,.32); torso.add(gem);
+  const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(.14,0),accentM);
+  emblem.scale.set(1,1.6,.35); emblem.position.set(0,.44,-.3); torso.add(emblem);
+  // マント（背面の円錐を潰した布）
+  const cape=new THREE.Mesh(new THREE.CylinderGeometry(.26,.44,.82,16,1,true,Math.PI*.82,Math.PI*.36),
+    new THREE.MeshStandardMaterial({color:new THREE.Color(def.accent).multiplyScalar(.34).getHex(),
+      roughness:.85,side:THREE.DoubleSide}));
+  cape.position.y=1.28; cape.castShadow=true; g.add(cape);
+  // スカーフ
+  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.23,.085,10,22),accentM);
+  scarf.rotation.x=Math.PI/2.1; scarf.position.y=1.66; scarf.castShadow=true; g.add(scarf);
+  const scarfTail=box(.17,.5,.05,accentM,.2,1.32,-.3); scarfTail.rotation.x=.28; scarfTail.rotation.z=-.16; g.add(scarfTail);
+  // 腕（肩の丸み＋袖＋手）
   const armL=new THREE.Group(), armR=new THREE.Group();
-  for(const [arm,sx] of [[armL,-.4],[armR,.4]]){
-    arm.position.set(sx,.6,0);
-    arm.add(box(.2,.58,.22,main,0,-.26,0));
-    arm.add(box(.21,.12,.23,accentM,0,-.52,0));
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),skin);
-    hand.position.y=-.66; hand.castShadow=true; arm.add(hand);
+  for(const [arm,sx] of [[armL,-.36],[armR,.36]]){
+    arm.position.set(sx,.62,0);
+    arm.add(sph(.15,jacket,0,0,0));
+    const upper=cyl(.1,.085,.5,jacket,0,-.27,0); arm.add(upper);
+    arm.add(cyl(.09,.09,.1,white,0,-.53,0));
+    arm.add(sph(.1,skin,0,-.66,0,1,1.15,1));
+    arm.rotation.z=sx<0?.14:-.14;
     torso.add(arm);
   }
-  // 武器(右手)
-  const weapon=new THREE.Group(); weapon.position.set(0,-.66,.08); armR.add(weapon);
-  { // 輪ゴム魔法銃: 木の台+輪ゴム+先端の魔法結晶
-    weapon.add(box(.09,.14,.62,mat(0xc9a06a,.7),0,.05,.28));
-    weapon.add(box(.08,.3,.12,mat(0xa87f4e,.75),0,-.14,.02));
-    weapon.add(box(.07,.2,.07,mat(0x8a6a3e,.75),0,.2,.52));
-    const band=new THREE.Mesh(new THREE.TorusGeometry(.17,.024,8,24),
-      new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:.55,roughness:.5}));
-    band.position.set(0,.13,.3); band.scale.set(.45,1,1.9); weapon.add(band);
-    const cry=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),
-      new THREE.MeshStandardMaterial({color:def.accent,emissive:def.accent,emissiveIntensity:1.5,roughness:.18}));
-    cry.scale.y=1.7; cry.position.set(0,.3,.58); weapon.add(cry);
+  // 武器（右手・大きめで見える輪ゴム魔法銃）
+  const weapon=new THREE.Group(); weapon.position.set(.16,-.66,.1); armR.add(weapon);
+  {
+    weapon.add(box(.1,.16,.78,mat(0xd9a86a,.6),0,.06,.34));
+    weapon.add(box(.09,.34,.14,mat(0xb07f4a,.65),0,-.16,.02));
+    weapon.add(box(.08,.26,.08,mat(0x8a5f36,.65),0,.26,.66));
+    weapon.add(box(.07,.18,.07,mat(0x8a5f36,.65),0,.2,.18));
+    for(let i=0;i<2;i++){ const band=new THREE.Mesh(new THREE.TorusGeometry(.2,.03,8,26),
+      new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:.7,roughness:.45}));
+      band.position.set(0,.16,.36+i*.09); band.scale.set(.42,1,1.9); weapon.add(band); }
+    const cry=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),
+      new THREE.MeshStandardMaterial({color:def.accent,emissive:def.accent,emissiveIntensity:1.7,roughness:.15}));
+    cry.scale.y=1.8; cry.position.set(0,.38,.72); weapon.add(cry);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:def.accent,
-      transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
-    glow.scale.set(.65,.65,1); glow.position.copy(cry.position); weapon.add(glow);
+      transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.scale.set(.8,.8,1); glow.position.copy(cry.position); weapon.add(glow);
   }
-  armR.rotation.x=-1.25; // 銃を構える
-  // 頭
-  const headG=new THREE.Group(); headG.position.y=1.72; g.add(headG);
-  const headMats=[hairM,hairM,hairM,skin,
-    new THREE.MeshStandardMaterial({map:faceTex(def.skin,def.hair,def.eye),roughness:.65}),hairM];
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.52,.56,.5),headMats);
-  head.castShadow=true; headG.add(head);
-  const hairTop=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),hairM);
-  hairTop.scale.set(1,.78,1); hairTop.position.y=.24; hairTop.castShadow=true; headG.add(hairTop);
-  headG.add(box(.56,.5,.14,hairM,0,-.05,-.24)); // 後ろ髪
-  for(const sx of [-1,1]){ // 横髪の束（シルエットを作る）
-    const strand=box(.13,.62,.2,hairM,sx*.3,-.22,.02); strand.rotation.z=sx*.1; headG.add(strand);
-    const tip=box(.11,.3,.16,hairM,sx*.34,-.62,.02); tip.rotation.z=sx*.22; headG.add(tip);
+  armR.rotation.x=-1.25; armR.rotation.z=-.38;
+  // 頭（丸い顔＋立体の目・頬・口）
+  const headG=new THREE.Group(); headG.position.y=1.86; g.add(headG);
+  headG.add(sph(.3,skin,0,0,0,.94,1.06,.92));
+  headG.add(sph(.11,skin,0,-.2,.2,1,.8,.7)); // 顎の丸み
+  for(const sx of [-1,1]){
+    const eye=sph(.055,mat(new THREE.Color(def.eye).getHex(),.3,0,new THREE.Color(def.eye).getHex(),.35),
+      sx*.115,.02,.26,.85,1.5,.45); headG.add(eye);
+    headG.add(sph(.028,mat(0x1a1226,.3),sx*.115,.01,.29,.8,1.4,.4));
+    headG.add(sph(.018,mat(0xffffff,.2,0,0xffffff,.8),sx*.1,.07,.3));
+    const brow=box(.11,.022,.02,hairM,sx*.12,.15,.27); brow.rotation.z=sx*-.12; headG.add(brow);
+    headG.add(sph(.07,mat(0xf6a8b8,.9),sx*.19,-.1,.22,1.2,.55,.35)); // 頬
+    headG.add(sph(.06,skin,sx*.29,-.02,0,.45,1,.7)); // 耳
   }
-  for(let i=0;i<5;i++){ const b=box(.1,.2,.06,hairM,-.2+i*.1,.22,.27); b.rotation.x=.25; headG.add(b); } // 前髪
-  { // 魔女帽+リボン
-    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.5,.54,.06,20),mat(0x211243,.8));
-    brim.position.y=.34; brim.castShadow=true; headG.add(brim);
-    const cone=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,16),mat(0x2a1854,.8));
-    cone.position.set(.05,.74,-.03); cone.rotation.z=-.16; cone.castShadow=true; headG.add(cone);
-    const star=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),
-      new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:1.3}));
-    star.position.set(.15,1.06,-.03); headG.add(star);
-    headG.add(box(.58,.1,.58,accentM,0,.4,0));
-    const ribbon=new THREE.Group();
-    ribbon.add(box(.18,.11,.06,mat(0xc93b4a,.7),-.1,0,0));
-    ribbon.add(box(.18,.11,.06,mat(0xc93b4a,.7),.1,0,0));
-    ribbon.position.set(-.3,.3,.18); ribbon.rotation.z=.35; headG.add(ribbon);
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.045,.014,8,16,Math.PI),mat(0xb45a6a,.6));
+  mouth.position.set(0,-.13,.27); mouth.rotation.z=Math.PI; headG.add(mouth);
+  headG.add(sph(.02,skin,0,-.05,.29,.8,1,.6)); // 鼻
+  // 髪（頭頂＋前髪＋横髪＋背中まで流れる後ろ髪＋ハイライト）
+  headG.add(sph(.33,hairM,0,.1,-.06,1,.92,1));
+  headG.add(sph(.3,hairM,0,-.28,-.2,.92,1.7,.55)); // 後ろ髪（腰まで）
+  for(let i=0;i<6;i++){ const fx=-.22+i*.088;
+    const fringe=sph(.085,hairM,fx,.24,.2,.95,1.35,.7); fringe.rotation.x=.35; headG.add(fringe); }
+  for(const sx of [-1,1]){
+    const lock=cyl(.075,.035,.78,hairM,sx*.3,-.34,.08); lock.rotation.z=sx*.1; headG.add(lock);
+    const lockHi=cyl(.03,.015,.6,hairHi,sx*.33,-.3,.13); lockHi.rotation.z=sx*.1; headG.add(lockHi);
+    headG.add(sph(.09,accentM,sx*.3,.14,.1)); // 髪飾り
   }
-  // 名前とHPバー
+  headG.add(sph(.2,hairHi,0,.3,-.1,1.2,.4,.9)); // つや
+  // 魔女帽（つば＋曲がった先端＋帯＋星）
+  const hat=new THREE.Group(); hat.position.set(0,.3,0); hat.rotation.z=-.1; headG.add(hat);
+  const brim=cyl(.5,.55,.05,mat(0x2a1854,.75),0,0,0); hat.add(brim);
+  const cone1=new THREE.Mesh(new THREE.ConeGeometry(.32,.62,18),mat(0x35206b,.75));
+  cone1.position.y=.32; cone1.castShadow=true; hat.add(cone1);
+  const cone2=new THREE.Mesh(new THREE.ConeGeometry(.17,.5,14),mat(0x35206b,.75));
+  cone2.position.set(.14,.72,0); cone2.rotation.z=-.55; cone2.castShadow=true; hat.add(cone2);
+  const hatBand=new THREE.Mesh(new THREE.TorusGeometry(.31,.05,8,24),accentM);
+  hatBand.rotation.x=Math.PI/2; hatBand.position.y=.08; hat.add(hatBand);
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.1,0),
+    new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:1.5}));
+  star.scale.y=1.6; star.position.set(.3,.92,0); hat.add(star);
+  const ribbon=new THREE.Group();
+  ribbon.add(sph(.09,mat(0xc93b4a,.65),-.1,0,0,1.6,.8,.5));
+  ribbon.add(sph(.09,mat(0xc93b4a,.65),.1,0,0,1.6,.8,.5));
+  ribbon.position.set(-.34,.06,.16); ribbon.rotation.z=.3; hat.add(ribbon);
+  // 名前・HP・足元リング（敵の読みやすさ）
   const name=new THREE.Sprite(new THREE.SpriteMaterial({
     map:nameTex(def.name,'#ffffff'),transparent:true,depthWrite:false}));
-  name.scale.set(1.25,.32,1); name.position.y=3.02; g.add(name);
-  const hpBg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x111827,transparent:true,opacity:.75,depthWrite:false}));
-  hpBg.scale.set(1.2,.15,1); hpBg.position.y=2.72; g.add(hpBg);
+  name.scale.set(1.35,.34,1); name.position.y=3.05; g.add(name);
+  const hpBg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x111827,transparent:true,opacity:.78,depthWrite:false}));
+  hpBg.scale.set(1.3,.16,1); hpBg.position.y=2.76; g.add(hpBg);
   const hpFg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x4ade80,transparent:true,depthWrite:false}));
-  hpFg.scale.set(1.13,.1,1); hpFg.position.y=2.72; g.add(hpFg);
-  // 接触影
+  hpFg.scale.set(1.22,.11,1); hpFg.position.y=2.76; g.add(hpFg);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.52,.035,8,32),
+    new THREE.MeshBasicMaterial({color:def.accent,transparent:true,opacity:.85,
+      blending:THREE.AdditiveBlending,depthWrite:false}));
+  ring.rotation.x=Math.PI/2; ring.position.y=.04; g.add(ring);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,20),
-    new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
+    new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=.02; g.add(shadow);
   g.traverse(o=>{ if(o.isMesh&&o.material!==shadow.material) o.castShadow=true; });
-  return {group:g,legL,legR,armL,armR,headG,torso,hpFg,name};
+  return {group:g,legL,legR,armL,armR,headG,torso,hpFg,name,skirt,cape,hat};
 }
 function spawnEnemies(){
   const spots=[[-11,-13],[11,-13],[0,-17]];
@@ -728,7 +846,7 @@ function buildViewModel(){
   const fh=new THREE.Mesh(new THREE.SphereGeometry(.078,12,10),skin);
   fh.scale.set(1,.9,1.15); fh.position.set(0,.02,-.16); fist.add(fh);
   vm.add(fist); vm.userData.fist=fist;
-  vm.scale.setScalar(.6); vm.position.set(.05,-.1,0);
+  vm.scale.setScalar(1.02); vm.position.set(.14,-.2,0);
   vm.visible=false;
   camera.add(vm);
 }
@@ -737,7 +855,7 @@ function buildViewModel(){
 let selfModel=null, selfWalkPh=0;
 function ensureSelfModel(){
   if(selfModel)return selfModel;
-  selfModel=makeStudent({name:'',hair:'#241a38',eye:'#a855f7',accent:0xa855f7,skin:'#ffe3c8'});
+  selfModel=makeStudent({name:'',hair:'#2e2438',eye:'#a855f7',accent:0xa855f7,skin:'#ffe3c8'});
   selfModel.name.visible=false; selfModel.hpFg.visible=false;
   selfModel.group.traverse(o=>{ if(o.isSprite)o.visible=false; });
   selfModel.group.visible=false; scene.add(selfModel.group);
@@ -1193,7 +1311,7 @@ function damageEnemy(e,dmg,src,hs){
 }
 function updateEnemyHp(e){
   const r=clamp(e.hp/100,0,1);
-  e.hpFg.scale.x=1.36*r;
+  e.hpFg.scale.x=1.22*r;
   e.hpFg.material.color.setHex(r>.5?0x4ade80:r>.25?0xfbbf24:0xef4444);
 }
 function damagePlayer(dmg,fromName,fromPos){
@@ -1554,13 +1672,13 @@ function updatePlayer(dt){
   player.vel.y-=22*dt;
   player.pos.addScaledVector(player.vel,dt);
   if(player.pos.y<=0){ if(wasAir){ if(fallV<-5){ G.landDip=Math.min(1,-fallV/16); SFX.land(); }
-      if(fallV<-10)G.shake=Math.max(G.shake,.04); }
+      if(fallV<-10)G.shake=Math.max(G.shake,.04); burst(V3(player.pos.x,.15,player.pos.z),0xd8c8b0,10,2.6,.45,.16,2); }
     player.pos.y=0; player.vel.y=0; player.onGround=true; }
   else if(player.pos.y>.02) player.onGround=false;
   // 足音: 移動距離で刻む
   const hsp=Math.hypot(player.vel.x,player.vel.z);
   if(player.onGround&&hsp>2.2){ G.stepAcc+=hsp*dt;
-    if(G.stepAcc>(dash>1?3.4:2.7)){ G.stepAcc=0; SFX.step(dash>1); } }
+    if(G.stepAcc>(dash>1?3.4:2.7)){ G.stepAcc=0; SFX.step(dash>1); burst(V3(player.pos.x,.1,player.pos.z),0xcfc4ae,dash>1?5:2,1.4,.35,.13,1); } }
   collide(player.pos,player.radius);
   bobPh+=dt*Math.hypot(player.vel.x,player.vel.z)*1.35;
   G.fireCd-=dt; G.throwCd-=dt; G.meleeCd-=dt;
@@ -1682,10 +1800,10 @@ function loop(now){
       a.o.material.opacity=.55+Math.sin(G.time*2.2)*.25; }
   }
   if(G.mode==='title'||G.mode==='result'||G.mode==='lobby'){
-    G.titleAngle+=dt*.14;
-    const r=25;
-    camera.position.set(Math.sin(G.titleAngle)*r,8.5+Math.sin(G.time*.4)*1.2,Math.cos(G.titleAngle)*r);
-    camera.lookAt(0,2.2,0);
+    G.titleAngle+=dt*.1;
+    const r=19;
+    camera.position.set(Math.sin(G.titleAngle)*r,4.6+Math.sin(G.time*.4)*.8,Math.cos(G.titleAngle)*r);
+    camera.lookAt(0,2.6,-3);
     enemies.forEach((e,i)=>{ e.walkPh+=dt*5;
       e.legL.rotation.x=Math.sin(e.walkPh)*.5; e.legR.rotation.x=-Math.sin(e.walkPh)*.5;
       e.armL.rotation.x=-Math.sin(e.walkPh)*.4;
