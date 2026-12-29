@@ -61,7 +61,7 @@
     background:linear-gradient(180deg,#ffd75e 0 30%,transparent 30% 70%,#ffd75e 70%)}
   #hitmark:after{top:50%;left:0;height:3px;width:100%;transform:translateY(-50%);
     background:linear-gradient(90deg,#ffd75e 0 30%,transparent 30% 70%,#ffd75e 70%)}
-  #topBar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  #topBar{box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     display:flex;gap:10px;align-items:center;padding:7px 18px;border-radius:999px;
     background:rgba(8,14,34,.62);border:1px solid rgba(150,200,255,.4);backdrop-filter:blur(6px);
     font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -201,7 +201,9 @@
   </div>
   <div id="killFeed"></div>
   <div id="netMode" class="hidden" style="position:absolute;top:calc(64px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));padding:5px 12px;border-radius:999px;background:rgba(8,14,34,.62);border:1px solid rgba(150,200,255,.4);font-size:12px;font-weight:800;color:#a5d8ff">接続方式: WebSocket</div>
-  <button class="btn sub hidden" id="leaveBtn" style="position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));pointer-events:auto;padding:8px 14px;font-size:13px">退出</button>
+  <button class="btn sub" id="fsHudBtn" style="position:absolute;top:calc(58px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));pointer-events:auto;padding:8px 12px;font-size:12px;z-index:5">全画面</button>
+  <button class="btn sub" id="viewBtn" style="position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));pointer-events:auto;padding:10px 14px;font-size:13px;z-index:5">三人称にする</button>
+  <button class="btn sub hidden" id="leaveBtn" style="position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(132px + env(safe-area-inset-right));pointer-events:auto;padding:8px 14px;font-size:13px">退出</button>
   <div id="centerMsg"><div class="big"></div><div class="small"></div></div>
   <div id="respawnMsg" class="hidden"></div>
   <div id="comboBox"><div id="comboNum">2</div><div id="comboLabel">COMBO</div></div>
@@ -241,6 +243,8 @@
       <span class="mergeChip">惑星魔法必殺技</span>
     </div>
     <button class="btn" id="startBtn">CPU対戦スタート</button>
+    <div style="margin-top:12px"><button class="btn sub" id="fsBtn" style="font-size:17px;padding:13px 34px">全画面で遊ぶ</button></div>
+    <div id="fsMsg" style="margin-top:8px;font-size:12.5px;color:#fde68a;min-height:16px;line-height:1.6"></div>
     <div id="onlineBox">
       <h3>オンライン対戦（2〜4人）</h3>
       <p>NEONのサーバー（WebSocket）を使って友達と対戦。どちらかが5秒以内にWebSocketを使えない場合は、自動でP2P接続に切り替わるよ。ルームを作ってコードを教えるか、コードを入れて参加してね。NEONアカウントは不要。</p>
@@ -256,10 +260,10 @@
       <b>操作</b>　<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> 移動 /
       マウス 照準（クリックで固定）/ 左クリック 撃つ<br>
       <span class="key">E</span> 投げる / <span class="key">F</span> 格闘コンボ / <span class="key">Space</span> ジャンプ /
-      <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技<br>
+      <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
       スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v0.3 オンライン版（NEONサーバー共用） ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v0.4 質感・操作改善版 ― う × へろ HERO</div>
   </div>
 </div>
 
