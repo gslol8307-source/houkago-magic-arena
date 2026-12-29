@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>放課後魔法アリーナ ― 学校×魔法 FPS×格闘</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b1020;
+    font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;color:#fff;
+    touch-action:none;user-select:none;-webkit-user-select:none}
+  #gl{position:fixed;inset:0;display:block}
+  .hidden{display:none!important}
+
+  /* ---------- 共通パネル ---------- */
+  .panel{background:linear-gradient(160deg,rgba(24,22,64,.9),rgba(12,14,40,.93));
+    border:1px solid rgba(170,170,255,.55);border-radius:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 34px rgba(147,51,234,.28),inset 0 1px 0 rgba(255,255,255,.18);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    border:1px solid rgba(160,210,255,.6);border-radius:14px;color:#fff;font-weight:700;
+    background:linear-gradient(135deg,rgba(37,99,235,.92),rgba(147,51,234,.92));
+    box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35);
+    padding:14px 26px;font-size:18px;letter-spacing:.06em;transition:transform .06s,filter .12s}
+  .btn:active{transform:translateY(2px) scale(.98);filter:brightness(1.25)}
+  .btn.sub{background:linear-gradient(180deg,rgba(70,84,120,.8),rgba(40,50,80,.88));font-size:15px;padding:11px 20px}
+
+  /* ---------- タイトル ---------- */
+  #title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;padding:14px}
+  #titleCard{max-width:620px;width:100%;padding:26px 30px 24px;text-align:center;max-height:96vh;overflow-y:auto}
+  #gameTitle{font-size:clamp(34px,7vw,56px);font-weight:900;letter-spacing:.08em;margin:0;
+    background:linear-gradient(180deg,#fff 8%,#a5d8ff 42%,#c084fc 74%,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 12px rgba(147,51,234,.55))}
+  #subTitle{margin:4px 0 2px;font-size:14px;letter-spacing:.34em;color:#e9d5ff;font-weight:700}
+  #tagline{margin:8px 0 16px;font-size:13.5px;color:#a9c4e8;line-height:1.6}
+  .mergeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 16px}
+  .mergeChip{padding:8px 13px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.05em;
+    border:1px solid rgba(196,181,253,.65);color:#f5f3ff;
+    background:linear-gradient(135deg,rgba(37,99,235,.5),rgba(147,51,234,.55));
+    box-shadow:0 0 16px rgba(168,85,247,.32),inset 0 1px 0 rgba(255,255,255,.28)}
+  #startBtn{font-size:22px;padding:16px 54px;border-radius:16px}
+  #howto{margin:16px auto 0;text-align:left;font-size:12.5px;line-height:1.85;color:#c4d9f5;
+    background:rgba(8,14,34,.55);border:1px solid rgba(140,190,255,.25);border-radius:12px;padding:10px 16px}
+  #howto b{color:#fff}
+  .key{display:inline-block;background:#22345e;border:1px solid #4a6aa8;border-bottom-width:3px;border-radius:6px;
+    padding:0 7px;margin:0 1px;font-size:11.5px;font-weight:700;color:#eaf4ff}
+  #verTag{margin-top:12px;font-size:11px;color:#7d97bd;letter-spacing:.12em}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+  #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.92);
+    box-shadow:0 0 4px rgba(0,0,0,.8)}
+  #cross:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%);
+    background:linear-gradient(180deg,#fff 0 32%,transparent 32% 68%,#fff 68%)}
+  #cross:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%);
+    background:linear-gradient(90deg,#fff 0 32%,transparent 32% 68%,#fff 68%)}
+  #hitmark{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+  #hitmark:before,#hitmark:after{content:"";position:absolute;background:#ffd75e;box-shadow:0 0 6px rgba(255,180,0,.9)}
+  #hitmark:before{left:50%;top:0;width:3px;height:100%;transform:translateX(-50%);
+    background:linear-gradient(180deg,#ffd75e 0 30%,transparent 30% 70%,#ffd75e 70%)}
+  #hitmark:after{top:50%;left:0;height:3px;width:100%;transform:translateY(-50%);
+    background:linear-gradient(90deg,#ffd75e 0 30%,transparent 30% 70%,#ffd75e 70%)}
+  #topBar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    display:flex;gap:10px;align-items:center;padding:7px 18px;border-radius:999px;
+    background:rgba(8,14,34,.62);border:1px solid rgba(150,200,255,.4);backdrop-filter:blur(6px);
+    font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #scoreMe{color:#6fd3ff;font-size:20px}#scoreCpu{color:#ff8f8f;font-size:20px}
+  #timer{font-size:17px;color:#fff;min-width:52px;text-align:center}
+  .topLabel{font-size:10px;letter-spacing:.2em;color:#9db9dd}
+  #killFeed{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    font-size:15px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .25s;white-space:nowrap}
+  #bottomLeft{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:min(300px,42vw)}
+  .barLabel{display:flex;justify-content:space-between;font-size:11px;font-weight:800;letter-spacing:.18em;
+    color:#cfe6ff;text-shadow:0 1px 4px rgba(0,0,0,.9);margin-bottom:3px}
+  .bar{height:16px;border-radius:9px;background:rgba(6,10,26,.72);border:1px solid rgba(170,215,255,.55);
+    overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.7)}
+  .bar>i{display:block;height:100%;border-radius:8px;transition:width .15s}
+  #hpFill{background:linear-gradient(90deg,#22c55e,#a3e635);width:100%}
+  #hpFill.low{background:linear-gradient(90deg,#ef4444,#f97316)}
+  #gaugeWrap{margin-top:8px}
+  #gaugeFill{background:linear-gradient(90deg,#7c3aed,#e879f9,#fbbf24);width:0%}
+  #gaugeWrap.full .bar{border-color:#fbbf24;box-shadow:0 0 14px rgba(251,191,36,.8)}
+  #gaugeWrap.full .barLabel{color:#fde68a}
+  #weaponBox{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));
+    text-align:right;padding:9px 14px;border-radius:14px;background:rgba(8,14,34,.6);
+    border:1px solid rgba(150,200,255,.35);backdrop-filter:blur(6px)}
+  #weaponName{font-size:17px;font-weight:900;letter-spacing:.06em}
+  #weaponSub{font-size:11px;color:#a9c4e8;margin-top:2px}
+  #comboBox{position:absolute;right:calc(20px + env(safe-area-inset-right));top:22%;text-align:right;opacity:0;transition:opacity .2s}
+  #comboNum{font-size:40px;font-weight:900;color:#ffd75e;text-shadow:0 3px 12px rgba(255,150,0,.65);line-height:1}
+  #comboLabel{font-size:11px;font-weight:800;letter-spacing:.3em;color:#ffe9a8}
+  #vignette{position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,transparent 42%,rgba(220,30,30,.55) 100%)}
+  #ultFlash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(192,132,252,.55) 60%,transparent)}
+  #centerMsg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .2s}
+  #centerMsg .big{font-size:clamp(30px,6vw,52px);font-weight:900;letter-spacing:.14em;
+    text-shadow:0 4px 18px rgba(0,0,0,.75)}
+  #centerMsg .small{font-size:14px;color:#dbeafe;text-shadow:0 2px 8px rgba(0,0,0,.8);margin-top:4px}
+  #respawnMsg{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:16px;font-weight:800;
+    color:#fecaca;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+
+  /* ---------- タッチ操作 ---------- */
+  #touchUI{position:fixed;inset:0;z-index:25;pointer-events:none}
+  #stickBase{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(96px + env(safe-area-inset-bottom));
+    width:124px;height:124px;border-radius:50%;border:2px solid rgba(190,225,255,.5);
+    background:radial-gradient(circle,rgba(30,50,100,.25),rgba(16,28,60,.5));pointer-events:none}
+  #stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+    transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#cfeaff,#5b93d8 70%);
+    box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  .tbtn{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border-radius:50%;border:2px solid rgba(200,230,255,.65);color:#fff;font-weight:900;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,rgba(90,140,220,.75),rgba(34,64,130,.8));
+    box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  .tbtn:active{filter:brightness(1.45)}
+  .tbtn small{font-size:9px;font-weight:700;opacity:.85;letter-spacing:.08em}
+  #btnFire{right:calc(22px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));
+    width:104px;height:104px;font-size:21px;letter-spacing:.06em;
+    background:radial-gradient(circle at 35% 30%,rgba(253,224,171,.95),rgba(217,70,239,.9) 55%,rgba(109,40,217,.92));border-color:rgba(245,208,254,.9)}
+  #btnMelee{right:calc(140px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));width:72px;height:72px;font-size:15px}
+  #btnThrow{right:calc(128px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));width:68px;height:68px;font-size:14px}
+  #btnJump{right:calc(36px + env(safe-area-inset-right));bottom:calc(204px + env(safe-area-inset-bottom));width:68px;height:68px;font-size:14px}
+  #btnDash{right:calc(214px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:60px;height:60px;font-size:13px}
+  #btnUlt{right:calc(216px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:66px;height:66px;font-size:14px;
+    background:radial-gradient(circle at 35% 30%,rgba(120,90,160,.7),rgba(60,40,100,.8));border-color:rgba(200,170,255,.6)}
+  #btnUlt.ready{background:radial-gradient(circle at 35% 30%,#fde68a,#d97706 75%);border-color:#fde68a;color:#431407;
+    animation:ultPulse .7s ease-in-out infinite alternate}
+  @keyframes ultPulse{from{box-shadow:0 0 8px rgba(251,191,36,.6)}to{box-shadow:0 0 26px rgba(251,191,36,1)}}
+  @media (max-height:480px){
+    #stickBase{bottom:calc(64px + env(safe-area-inset-bottom));width:108px;height:108px}
+    #btnFire{bottom:calc(58px + env(safe-area-inset-bottom));width:92px;height:92px}
+    #btnMelee{bottom:calc(54px + env(safe-area-inset-bottom))}
+    #btnThrow{bottom:calc(134px + env(safe-area-inset-bottom))}
+    #btnJump{bottom:calc(166px + env(safe-area-inset-bottom))}
+    #btnDash{bottom:calc(124px + env(safe-area-inset-bottom))}
+    #btnUlt{bottom:calc(48px + env(safe-area-inset-bottom))}
+    #bottomLeft{bottom:calc(10px + env(safe-area-inset-bottom))}
+    #weaponBox{display:none}
+  }
+  @media (max-width:560px){
+    #weaponBox{display:none}
+    #bottomLeft{width:44vw;bottom:auto;top:calc(58px + env(safe-area-inset-top));left:12px}
+    #stickBase{bottom:calc(30px + env(safe-area-inset-bottom));width:112px;height:112px}
+    #btnUlt{left:calc(24px + env(safe-area-inset-left));right:auto;
+      bottom:calc(164px + env(safe-area-inset-bottom))}
+    #startBtn{font-size:19px;padding:15px 30px;white-space:nowrap}
+    .mergeChip{font-size:11.5px;padding:7px 10px}
+    #howto{font-size:11.5px;line-height:1.75}
+    #titleCard{padding:20px 18px 18px}
+  }
+
+  /* ---------- オンライン ---------- */
+  #onlineBox{margin-top:16px;padding:14px 16px;text-align:left;background:rgba(8,14,34,.55);
+    border:1px solid rgba(196,181,253,.45);border-radius:14px}
+  #onlineBox h3{margin:0 0 4px;font-size:17px;letter-spacing:.08em}
+  #onlineBox p{margin:0 0 10px;font-size:12.5px;color:#a9c4e8;line-height:1.6}
+  .onlineRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .onlineRow input{flex:1 1 120px;min-width:0;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:700;
+    color:#fff;background:rgba(10,18,44,.85);border:1px solid rgba(150,200,255,.5);outline:none}
+  .onlineRow input:focus{border-color:#c084fc;box-shadow:0 0 0 3px rgba(192,132,252,.25)}
+  #codeInput{text-transform:uppercase;letter-spacing:.3em;text-align:center;flex:0 1 150px}
+  #onlineStatus{font-size:12.5px;color:#fde68a;min-height:18px;line-height:1.5}
+  #lobby{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;padding:14px}
+  #lobbyCard{max-width:520px;width:100%;padding:26px 28px 22px;text-align:center;max-height:96vh;overflow-y:auto}
+  #lobbyCode{font-size:clamp(40px,10vw,58px);font-weight:900;letter-spacing:.24em;margin:2px 0 4px;color:#fde68a;
+    text-shadow:0 3px 16px rgba(251,191,36,.45)}
+  #lobbyPlayers{margin:14px 0;text-align:left;display:flex;flex-direction:column;gap:8px}
+  .lobbyPlayer{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;
+    background:rgba(10,18,44,.65);border:1px solid rgba(150,200,255,.35);font-weight:800}
+  .lobbyPlayer small{color:#a9c4e8;font-weight:700}
+  #lobbyStatus{font-size:13px;color:#fde68a;min-height:20px;line-height:1.6;margin-bottom:12px}
+  .btn:disabled{opacity:.45;cursor:default;filter:grayscale(.4)}
+  @media (max-width:560px){ #onlineBox{padding:12px} .onlineRow .btn{flex:1 1 100%} #codeInput{flex:1 1 120px} }
+
+  /* ---------- 結果 ---------- */
+  #result{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;padding:14px}
+  #resultCard{max-width:520px;width:100%;padding:30px 32px 26px;text-align:center}
+  #resultTitle{font-size:clamp(38px,8vw,58px);font-weight:900;letter-spacing:.16em;margin:0}
+  #resultTitle.win{background:linear-gradient(180deg,#fff7cc,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 14px rgba(251,191,36,.5))}
+  #resultTitle.lose{color:#fca5a5}
+  #resultScore{font-size:20px;font-weight:800;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+  #resultStats{font-size:13.5px;color:#bcd4f2;line-height:1.9;margin-bottom:20px}
+  .resultBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  #loadFail{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;
+    background:#0b1020;text-align:center;padding:24px;font-size:15px;line-height:1.9}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="ultFlash"></div>
+  <div id="cross"></div>
+  <div id="hitmark"></div>
+  <div id="topBar">
+    <span class="topLabel" id="labelMe">YOU</span><span id="scoreMe">0</span>
+    <span id="timer">2:00</span>
+    <span id="scoreCpu">0</span><span class="topLabel" id="labelCpu">CPU</span>
+  </div>
+  <div id="killFeed"></div>
+  <div id="netMode" class="hidden" style="position:absolute;top:calc(64px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));padding:5px 12px;border-radius:999px;background:rgba(8,14,34,.62);border:1px solid rgba(150,200,255,.4);font-size:12px;font-weight:800;color:#a5d8ff">接続方式: WebSocket</div>
+  <button class="btn sub hidden" id="leaveBtn" style="position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));pointer-events:auto;padding:8px 14px;font-size:13px">退出</button>
+  <div id="centerMsg"><div class="big"></div><div class="small"></div></div>
+  <div id="respawnMsg" class="hidden"></div>
+  <div id="comboBox"><div id="comboNum">2</div><div id="comboLabel">COMBO</div></div>
+  <div id="bottomLeft">
+    <div class="barLabel"><span>HP</span><span id="hpNum">100</span></div>
+    <div class="bar"><i id="hpFill"></i></div>
+    <div id="gaugeWrap">
+      <div class="barLabel"><span>必殺ゲージ</span><span id="gaugeNum">0%</span></div>
+      <div class="bar"><i id="gaugeFill"></i></div>
+    </div>
+  </div>
+  <div id="weaponBox">
+    <div id="weaponName">輪ゴム魔法銃</div>
+    <div id="weaponSub">投げ: 消しゴム結晶 / 格闘: F / 必殺: Q</div>
+  </div>
+</div>
+
+<div id="touchUI" class="hidden">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div class="tbtn" id="btnFire">撃つ<small>FIRE</small></div>
+  <div class="tbtn" id="btnMelee">格闘<small>COMBO</small></div>
+  <div class="tbtn" id="btnThrow">投げる<small>THROW</small></div>
+  <div class="tbtn" id="btnJump">跳ぶ<small>JUMP</small></div>
+  <div class="tbtn" id="btnDash">走る<small>DASH</small></div>
+  <div class="tbtn" id="btnUlt">必殺<small>ULT</small></div>
+</div>
+
+<div id="title">
+  <div id="titleCard" class="panel">
+    <h1 id="gameTitle">放課後魔法アリーナ</h1>
+    <div id="subTitle">MAGIC AFTER SCHOOL ARENA</div>
+    <div id="tagline">学校と魔法が合体した、放課後の魔法学校アリーナ。<br>輪ゴム魔法銃で撃って、近くは格闘コンボ。消しゴム結晶も惑星も全部武器になる。</div>
+    <div class="mergeRow">
+      <span class="mergeChip">校舎 × 魔法陣</span>
+      <span class="mergeChip">輪ゴム魔法銃</span>
+      <span class="mergeChip">消しゴム・チョーク結晶</span>
+      <span class="mergeChip">惑星魔法必殺技</span>
+    </div>
+    <button class="btn" id="startBtn">CPU対戦スタート</button>
+    <div id="onlineBox">
+      <h3>オンライン対戦（2〜4人）</h3>
+      <p>NEONのサーバー（WebSocket）を使って友達と対戦。どちらかが5秒以内にWebSocketを使えない場合は、自動でP2P接続に切り替わるよ。ルームを作ってコードを教えるか、コードを入れて参加してね。NEONアカウントは不要。</p>
+      <div class="onlineRow"><input id="nameInput" maxlength="12" placeholder="名前（例: う）" autocomplete="off"></div>
+      <div class="onlineRow">
+        <button class="btn" id="createRoomBtn" style="flex:1">ルームを作る</button>
+        <input id="codeInput" maxlength="6" placeholder="コード" autocomplete="off">
+        <button class="btn sub" id="joinRoomBtn">コードで参加</button>
+      </div>
+      <div id="onlineStatus"></div>
+    </div>
+    <div id="howto">
+      <b>操作</b>　<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> 移動 /
+      マウス 照準（クリックで固定）/ 左クリック 撃つ<br>
+      <span class="key">E</span> 投げる / <span class="key">F</span> 格闘コンボ / <span class="key">Space</span> ジャンプ /
+      <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技<br>
+      スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
+    </div>
+    <div id="verTag">共同制作試作 v0.3 オンライン版（NEONサーバー共用） ― う × へろ HERO</div>
+  </div>
+</div>
+
+<div id="lobby" class="hidden">
+  <div id="lobbyCard" class="panel">
+    <div style="font-size:12px;letter-spacing:.3em;color:#a9c4e8;font-weight:800">ルームコード（友達に教えよう）</div>
+    <div id="lobbyCode">-----</div>
+    <div id="lobbyPlayers"></div>
+    <div id="lobbyStatus"></div>
+    <div class="resultBtns">
+      <button class="btn" id="lobbyStartBtn">対戦スタート</button>
+      <button class="btn sub" id="lobbyLeaveBtn">退出</button>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:#7d97bd;line-height:1.7">先に7キル、または2分でキル数が多い人の勝ち。<br>途中参加は観戦になり、次の試合から参加できるよ。</div>
+  </div>
+</div>
+
+<div id="result" class="hidden">
+  <div id="resultCard" class="panel">
+    <h2 id="resultTitle" class="win">勝利</h2>
+    <div id="resultScore">7 - 3</div>
+    <div id="resultStats"></div>
+    <div class="resultBtns">
+      <button class="btn" id="rematchBtn">もう一回</button>
+      <button class="btn sub" id="toTitleBtn">タイトルへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="loadFail" class="hidden">
+  <div>3Dエンジンの読み込みに失敗しました。<br>通信環境を確認して、ページを再読み込みしてください。</div>
+</div>
+
+<script>
