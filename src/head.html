@@ -45,6 +45,15 @@
   .key{display:inline-block;background:#22345e;border:1px solid #4a6aa8;border-bottom-width:3px;border-radius:6px;
     padding:0 7px;margin:0 1px;font-size:11.5px;font-weight:700;color:#eaf4ff}
   #verTag{margin-top:12px;font-size:11px;color:#7d97bd;letter-spacing:.12em}
+  /* 縦画面タッチ端末への横画面案内（表示はbodyクラス/メディアクエリで切替） */
+  #rotateHint{display:none;margin:0 auto 14px;max-width:420px;padding:10px 16px;border-radius:999px;
+    font-size:14px;font-weight:800;letter-spacing:.04em;color:#fde68a;
+    background:rgba(120,72,10,.42);border:1px solid rgba(251,191,36,.65);
+    box-shadow:0 0 18px rgba(251,191,36,.22)}
+  #rotateHint small{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:#fde9c8;letter-spacing:.02em}
+  body.touch-portrait #rotateHint{display:block}
+  @media (orientation:portrait) and (pointer:coarse){ #rotateHint{display:block} }
+  @media (orientation:landscape){ #rotateHint{display:none!important} }
 
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
@@ -144,6 +153,8 @@
     #btnUlt{left:calc(24px + env(safe-area-inset-left));right:auto;
       bottom:calc(164px + env(safe-area-inset-bottom))}
     #startBtn{font-size:19px;padding:15px 30px;white-space:nowrap}
+    #gameTitle{font-size:30px;letter-spacing:.04em;white-space:nowrap}
+    #subTitle{font-size:12px;letter-spacing:.24em;white-space:nowrap}
     .mergeChip{font-size:11.5px;padding:7px 10px}
     #howto{font-size:11.5px;line-height:1.75}
     #titleCard{padding:20px 18px 18px}
@@ -170,7 +181,81 @@
   .lobbyPlayer small{color:#a9c4e8;font-weight:700}
   #lobbyStatus{font-size:13px;color:#fde68a;min-height:20px;line-height:1.6;margin-bottom:12px}
   .btn:disabled{opacity:.45;cursor:default;filter:grayscale(.4)}
-  @media (max-width:560px){ #onlineBox{padding:12px} .onlineRow .btn{flex:1 1 100%} #codeInput{flex:1 1 120px} }
+  @media (max-width:560px){ #onlineBox{padding:12px} .onlineRow .btn{flex:1 1 100%}
+    #createRoomBtn{flex:1 1 100%!important} #codeInput{flex:1 1 120px}
+    #topBar{left:calc(8px + env(safe-area-inset-left));transform:none;padding:6px 10px;gap:6px}
+    #scoreMe,#scoreCpu{font-size:16px} #timer{font-size:15px;min-width:42px} .topLabel{font-size:9px} }
+
+  /* ---------- 横画面（スマホ横持ち: 高さの低い横画面） ----------
+     タイトル2カラムでスクロールなしにスタート+オンライン入口を見せる。
+     バトルはHP/必殺ゲージ左上・スティック左下・攻撃ボタン右側、safe-area内。 */
+  @media (orientation:landscape) and (max-height:560px){
+    #title,#lobby,#result{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+      calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+    #titleCard{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:8px 22px;
+      align-items:center;max-width:1020px;padding:10px 24px 8px;
+      max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden}
+    .titleCol{min-width:0}
+    #gameTitle{font-size:clamp(30px,4.6vw,42px)}
+    #subTitle{font-size:11px;letter-spacing:.28em;margin:2px 0 0}
+    #tagline{font-size:12px;line-height:1.5;margin:6px 0 10px}
+    .mergeRow{gap:6px;margin:0 0 12px}
+    .mergeChip{font-size:11px;padding:6px 10px}
+    #startBtn{font-size:19px;padding:13px 38px;white-space:nowrap}
+    #titleCard .fsRow{margin-top:9px!important}
+    #fsBtn{font-size:14px!important;padding:9px 24px!important}
+    #fsMsg{min-height:0;margin-top:4px!important;font-size:11.5px}
+    #onlineBox{margin-top:0;padding:8px 14px 6px}
+    #onlineBox h3{font-size:15px;margin:0 0 2px}
+    #onlineBox p{font-size:11px;line-height:1.4;margin:0 0 6px}
+    .onlineRow{gap:6px;margin-bottom:5px;flex-wrap:nowrap}
+    .onlineRow input{padding:8px 11px;font-size:14px}
+    .onlineRow .btn{padding:8px 12px;font-size:14px;white-space:nowrap}
+    #codeInput{flex:0 1 96px;letter-spacing:.18em}
+    #onlineStatus{min-height:14px;font-size:11px}
+    #howto{margin-top:7px;font-size:10.5px;line-height:1.45;padding:6px 11px}
+    #howto .key{padding:0 5px;font-size:10px}
+    #verTag{margin-top:6px;font-size:9.5px;letter-spacing:.04em;white-space:nowrap}
+    /* ロビー/結果も横画面で収める */
+    #lobbyCard,#resultCard{padding:14px 26px 12px;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto}
+    #lobbyCode{font-size:38px}
+    #lobbyPlayers{margin:8px 0;gap:6px}
+    .lobbyPlayer{padding:7px 12px}
+    #lobbyStatus{margin-bottom:8px}
+    #resultTitle{font-size:40px}
+    #resultStats{margin-bottom:12px;line-height:1.65}
+    /* バトルHUD/タッチUI再配置 */
+    #topBar{top:calc(8px + env(safe-area-inset-top));padding:5px 14px;gap:8px}
+    #scoreMe,#scoreCpu{font-size:17px} #timer{font-size:15px;min-width:44px}
+    #killFeed{top:calc(50px + env(safe-area-inset-top));font-size:13px}
+    #bottomLeft{top:calc(6px + env(safe-area-inset-top));bottom:auto;
+      left:calc(8px + env(safe-area-inset-left));width:min(242px,29vw);
+      padding:6px 9px 7px;border-radius:12px;background:rgba(8,14,34,.55);
+      border:1px solid rgba(150,200,255,.32);backdrop-filter:blur(5px)}
+    #bottomLeft .bar{height:13px}
+    #gaugeWrap{margin-top:5px}
+    #netMode{top:calc(76px + env(safe-area-inset-top))!important;left:calc(12px + env(safe-area-inset-left))!important}
+    #viewBtn{top:calc(8px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important;padding:8px 11px!important;font-size:12px!important}
+    #fsHudBtn{top:calc(48px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important;padding:7px 10px!important;font-size:11px!important}
+    #leaveBtn{top:calc(8px + env(safe-area-inset-top))!important;right:calc(118px + env(safe-area-inset-right))!important;padding:8px 11px!important;font-size:12px!important}
+    #comboBox{top:17%;right:calc(16px + env(safe-area-inset-right))}
+    #comboNum{font-size:32px}
+    #weaponBox{display:none}
+    #stickBase{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));
+      top:auto;width:112px;height:112px}
+    #btnFire{right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
+      width:96px;height:96px;font-size:19px}
+    #btnMelee{right:calc(126px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
+      left:auto;width:68px;height:68px;font-size:14px}
+    #btnThrow{right:calc(118px + env(safe-area-inset-right));bottom:calc(94px + env(safe-area-inset-bottom));
+      width:64px;height:64px;font-size:13px}
+    #btnJump{right:calc(28px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));
+      width:64px;height:64px;font-size:13px}
+    #btnDash{right:calc(196px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));
+      width:58px;height:58px;font-size:12px}
+    #btnUlt{right:calc(202px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
+      left:auto;width:62px;height:62px;font-size:13px}
+  }
 
   /* ---------- 結果 ---------- */
   #result{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;padding:14px}
@@ -233,9 +318,11 @@
 
 <div id="title">
   <div id="titleCard" class="panel">
+    <div class="titleCol titleMain">
     <h1 id="gameTitle">放課後魔法アリーナ</h1>
     <div id="subTitle">MAGIC AFTER SCHOOL ARENA</div>
     <div id="tagline">学校と魔法が合体した、放課後の魔法学校アリーナ。<br>輪ゴム魔法銃で撃って、近くは格闘コンボ。消しゴム結晶も惑星も全部武器になる。</div>
+    <div id="rotateHint">横画面にすると遊びやすいよ<small>スマホを横向きにすると、ボタン配置が対戦用に広がるよ。そのまま縦でも遊べるよ。</small></div>
     <div class="mergeRow">
       <span class="mergeChip">校舎 × 魔法陣</span>
       <span class="mergeChip">輪ゴム魔法銃</span>
@@ -243,8 +330,10 @@
       <span class="mergeChip">惑星魔法必殺技</span>
     </div>
     <button class="btn" id="startBtn">CPU対戦スタート</button>
-    <div style="margin-top:12px"><button class="btn sub" id="fsBtn" style="font-size:17px;padding:13px 34px">全画面で遊ぶ</button></div>
+    <div class="fsRow" style="margin-top:12px"><button class="btn sub" id="fsBtn" style="font-size:17px;padding:13px 34px">全画面で遊ぶ</button></div>
     <div id="fsMsg" style="margin-top:8px;font-size:12.5px;color:#fde68a;min-height:16px;line-height:1.6"></div>
+    </div>
+    <div class="titleCol titleSide">
     <div id="onlineBox">
       <h3>オンライン対戦（2〜4人）</h3>
       <p>NEONのサーバー（WebSocket）を使って友達と対戦。どちらかが5秒以内にWebSocketを使えない場合は、自動でP2P接続に切り替わるよ。ルームを作ってコードを教えるか、コードを入れて参加してね。NEONアカウントは不要。</p>
@@ -263,7 +352,8 @@
       <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
       スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v0.4 質感・操作改善版 ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v0.7 滑らか化（へろ側差分取り込み）版 ― う × へろ HERO</div>
+    </div>
   </div>
 </div>
 
