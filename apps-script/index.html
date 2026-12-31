@@ -9,7 +9,7 @@
   html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b1020;
     font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;color:#fff;
     touch-action:none;user-select:none;-webkit-user-select:none}
-  #gl{position:fixed;inset:0;display:block}
+  #gl{position:fixed;inset:0;display:block;width:100vw;height:100vh;width:100dvw;height:100dvh}
   .hidden{display:none!important}
 
   /* ---------- 共通パネル ---------- */
@@ -354,9 +354,9 @@
       マウス 照準（クリックで固定）/ 左クリック 撃つ<br>
       <span class="key">E</span> 投げる / <span class="key">F</span> 格闘コンボ / <span class="key">Space</span> ジャンプ /
       <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
-      スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
+      スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。CPU1体と1対1、先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v1.0 実機スクショ修正＋自動軽量化版 ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v1.1 CPU1体＋全画面サイズ安定版 ― う × へろ HERO</div>
     </div>
   </div>
 </div>
@@ -394,7 +394,7 @@
 <script>
 function startGame(){
 'use strict';
-/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v1.0 実機スクショ修正＋自動軽量化版
+/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v1.1 CPU1体＋全画面サイズ安定版
    う × へろ HERO / CPU対戦＋オンライン対戦（WebSocket基本、使えなければP2P）。
    世界観切り替えは廃止し、校舎・黒板・机と魔法陣・浮遊結晶・塔を
    同じステージに同時に出す「放課後の魔法学校」1世界にした。 */
@@ -435,8 +435,9 @@ const QUALITY={level:0,ema:16.7,cool:0,
   shadow:[1536,1024,768,0], spark:[260,160,90,0], burst:[1,.7,.45,.25]};
 renderer.setPixelRatio(QUALITY.pr[0]);
 function applyQuality(){
+  /* 描画解像度だけ変える。表示サイズはCSS(100dvw/100dvh)固定なので画面は縮まない */
   renderer.setPixelRatio(QUALITY.pr[QUALITY.level]);
-  resize();
+  renderer.setSize(viewW,viewH,false);
   const sh=QUALITY.shadow[QUALITY.level];
   if(sun){ sun.castShadow=sh>0;
     if(sh>0&&sun.shadow.mapSize.x!==sh){ sun.shadow.mapSize.set(sh,sh);
@@ -461,16 +462,28 @@ const camera = new THREE.PerspectiveCamera(74, 1, .08, 400);
 scene.add(camera);
 let sun, hemi, worldGroup=null, animProps=[];
 
+/* 表示サイズの安定化(v1.1): 以前はcanvasにCSS幅高さが無く、setSize(...,false)で
+   描画バッファ=表示サイズになっていたため、自動軽量化でピクセル比が変わるたび
+   画面自体が縮んで戻るのを繰り返していた。表示はCSS 100dvw/100dvhに固定し、
+   ここでは描画バッファとaspectだけを、実際にサイズが変わった時だけ更新する。 */
+let viewW=0, viewH=0, resizeQueued=false;
 function resize(){
   const w=innerWidth, h=innerHeight;
+  if(w===viewW&&h===viewH)return; // 同じサイズの多重発火は無視
+  viewW=w; viewH=h;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
   camera.fov = w<h ? 68 : 58; // 広すぎるFOVは縦線が斜めに投影されるため狭める（横画面resizeでも58を維持）
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
-/* アドレスバー出入り等で見える範囲が変わってもcanvas/aspect/FOVを追従させる */
-if(window.visualViewport){ visualViewport.addEventListener('resize',resize); visualViewport.addEventListener('scroll',resize); }
+function queueResize(){ // 連続発火を1フレームにまとめる
+  if(resizeQueued)return; resizeQueued=true;
+  requestAnimationFrame(()=>{ resizeQueued=false; resize(); syncOrientationClass(); });
+}
+addEventListener('resize', queueResize); resize();
+/* visualViewportのscrollではresizeしない(全画面中のツールバー/オーバーレイで
+   見える範囲が揺れても画面を縮ませない)。resizeも実サイズ変化時のみ効く。 */
+if(window.visualViewport){ visualViewport.addEventListener('resize',queueResize); }
 
 /* ================= 音 (WebAudioシンセ) ================= */
 let AC=null, master=null;
@@ -1049,10 +1062,9 @@ function buildWorld(){
 }
 
 /* ================= キャラクター ================= */
+/* CPU対戦は1体だけ(v1.1、うの指定)。オンラインは2〜4人のまま変えない */
 const CPU_DEFS=[
   {name:'へろ', hair:'#4a3a6e', eye:'#7c3aed', accent:0x7c3aed, skin:'#ffd9c0'},
-  {name:'アオイ', hair:'#6e4a2e', eye:'#2563eb', accent:0x2563eb, skin:'#ffe3c8'},
-  {name:'ミドリ', hair:'#2e6e4a', eye:'#059669', accent:0x059669, skin:'#ffd9c0'},
 ];
 function makeStudent(def){
   // v0.9: 箱の集合をやめ、丸みのあるパーツで顔・髪・制服・シルエットを作る
@@ -1202,7 +1214,7 @@ function makeStudent(def){
   return {group:g,legL,legR,armL,armR,headG,torso,hpFg,name,skirt,cape,hat};
 }
 function spawnEnemies(){
-  const spots=[[-11,-13],[11,-13],[0,-17]];
+  const spots=[[0,-17]];
   CPU_DEFS.forEach((def,i)=>{
     const m=makeStudent(def);
     m.group.position.set(spots[i][0],0,spots[i][1]);
@@ -2307,7 +2319,7 @@ addEventListener('orientationchange',()=>{
   stick.active=false; stick.x=0; stick.y=0; aimTouch.active=false;
   const base=$('stickBase'); if(base){ base.style.left=''; base.style.top=''; base.style.bottom=''; }
   const knob=$('stickKnob'); if(knob)knob.style.transform='translate(-50%,-50%)';
-  setTimeout(()=>{ syncOrientationClass(); resize(); },60);
+  setTimeout(()=>{ syncOrientationClass(); queueResize(); },60);
 });
 syncOrientationClass();
 /* スタート時: タッチ端末だけ全画面→screen.orientation.lock('landscape')を試行。
@@ -2335,7 +2347,7 @@ function syncFsLabels(){
   const on=!!document.fullscreenElement;
   const t=$('fsBtn'); if(t)t.textContent=on?'全画面をやめる':'全画面で遊ぶ';
   const h=$('fsHudBtn'); if(h)h.textContent=on?'全画面解除':'全画面';
-  resize();
+  queueResize();
 }
 document.addEventListener('fullscreenchange',syncFsLabels);
 (function(){ for(const id of ['fsBtn','fsHudBtn']){ const b=$(id); if(!b)continue;
