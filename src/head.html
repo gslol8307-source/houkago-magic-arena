@@ -58,8 +58,8 @@
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
   #cross{--sp:9px;position:absolute;left:50%;top:50%;width:calc(var(--sp)*2 + 14px);height:calc(var(--sp)*2 + 14px);transform:translate(-50%,-50%)}
-  #dmgDir{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;opacity:0;transition:opacity .25s;pointer-events:none}
-  #dmgDir:before{content:"";position:absolute;left:50%;top:0;width:64px;height:26px;margin-left:-32px;border-radius:50%;
+  #dmgDir{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #dmgDir:before{content:"";position:absolute;left:50%;top:0;width:84px;height:34px;margin-left:-42px;border-radius:50%;
     background:radial-gradient(ellipse at center,rgba(255,60,60,.95),transparent 70%)}
   #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.92);
     box-shadow:0 0 4px rgba(0,0,0,.8)}
@@ -94,11 +94,11 @@
   #gaugeFill{background:linear-gradient(90deg,#7c3aed,#e879f9,#fbbf24);width:0%}
   #gaugeWrap.full .bar{border-color:#fbbf24;box-shadow:0 0 14px rgba(251,191,36,.8)}
   #gaugeWrap.full .barLabel{color:#fde68a}
-  #weaponBox{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));
-    text-align:right;padding:9px 14px;border-radius:14px;background:rgba(8,14,34,.6);
+  #weaponBox{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
+    text-align:right;padding:6px 10px;opacity:.85;border-radius:14px;background:rgba(8,14,34,.6);
     border:1px solid rgba(150,200,255,.35);backdrop-filter:blur(6px)}
-  #weaponName{font-size:17px;font-weight:900;letter-spacing:.06em}
-  #weaponSub{font-size:11px;color:#a9c4e8;margin-top:2px}
+  #weaponName{font-size:14px;font-weight:900;letter-spacing:.06em}
+  #weaponSub{font-size:10px;color:#a9c4e8;margin-top:2px}
   #comboBox{position:absolute;right:calc(20px + env(safe-area-inset-right));top:22%;text-align:right;opacity:0;transition:opacity .2s}
   #comboNum{font-size:40px;font-weight:900;color:#ffd75e;text-shadow:0 3px 12px rgba(255,150,0,.65);line-height:1}
   #comboLabel{font-size:11px;font-weight:800;letter-spacing:.3em;color:#ffe9a8}
@@ -117,7 +117,7 @@
   #stickBase{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(96px + env(safe-area-inset-bottom));
     width:104px;height:104px;border-radius:50%;border:2px solid rgba(190,225,255,.5);
     background:radial-gradient(circle,rgba(30,50,100,.25),rgba(16,28,60,.5));pointer-events:none}
-  #stickKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;
+  #stickKnob{position:absolute;left:50%;top:50%;width:40px;height:40px;border-radius:50%;
     transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#cfeaff,#5b93d8 70%);
     box-shadow:0 4px 14px rgba(0,0,0,.5)}
   .tbtn{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -192,7 +192,7 @@
   /* ---------- 横画面（スマホ横持ち: 高さの低い横画面） ----------
      タイトル2カラムでスクロールなしにスタート+オンライン入口を見せる。
      バトルはHP/必殺ゲージ左上・スティック左下・攻撃ボタン右側、safe-area内。 */
-  @media (orientation:landscape) and (max-height:560px){
+  @media (orientation:landscape){
     #title,#lobby,#result{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
       calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
     #titleCard{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:8px 22px;
@@ -244,20 +244,20 @@
     #comboBox{top:17%;right:calc(16px + env(safe-area-inset-right))}
     #comboNum{font-size:32px}
     #weaponBox{display:none}
-    #stickBase{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));
-      top:auto;width:100px;height:100px}
-    #btnFire{right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
-      width:86px;height:86px;font-size:18px}
-    #btnMelee{right:calc(112px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
-      left:auto;width:56px;height:56px;font-size:12px}
-    #btnThrow{right:calc(106px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));
-      width:58px;height:58px;font-size:12px}
-    #btnJump{right:calc(24px + env(safe-area-inset-right));bottom:calc(114px + env(safe-area-inset-bottom));
-      width:58px;height:58px;font-size:12px}
-    #btnDash{right:calc(172px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));
+    #stickBase{left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));
+      top:auto;width:88px;height:88px}
+    #btnFire{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));
+      width:76px;height:76px;font-size:16px}
+    #btnMelee{right:calc(100px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
+      left:auto;width:52px;height:52px;font-size:11px}
+    #btnThrow{right:calc(98px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));
       width:54px;height:54px;font-size:11px}
-    #btnUlt{right:calc(178px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
-      left:auto;width:62px;height:62px;font-size:13px}
+    #btnJump{right:calc(20px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));
+      width:54px;height:54px;font-size:11px}
+    #btnDash{right:calc(158px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));
+      width:50px;height:50px;font-size:10px}
+    #btnUlt{right:calc(162px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
+      left:auto;width:56px;height:56px;font-size:12px}
   }
 
   /* ---------- 結果 ---------- */
@@ -356,7 +356,7 @@
       <span class="key">Shift</span> ダッシュ / <span class="key">Q</span> 必殺技 / <span class="key">V</span> 一人称・三人称切替<br>
       スマホ: 左スティック移動、右ドラッグ照準、ボタンで攻撃。先に7キルか、2分でキル数が多い方の勝ち。
     </div>
-    <div id="verTag">共同制作試作 v0.9 見た目作り直し版 ― う × へろ HERO</div>
+    <div id="verTag">共同制作試作 v1.0 実機スクショ修正＋自動軽量化版 ― う × へろ HERO</div>
     </div>
   </div>
 </div>
