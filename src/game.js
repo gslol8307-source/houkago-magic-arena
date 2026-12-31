@@ -1,5 +1,5 @@
 'use strict';
-/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v1.1 CPU1体＋全画面サイズ安定版
+/* 放課後魔法アリーナ ― 学校×魔法合体 FPS×格闘 共同制作試作 v1.2 全画面で縮まない固定サイズ版
    う × へろ HERO / CPU対戦＋オンライン対戦（WebSocket基本、使えなければP2P）。
    世界観切り替えは廃止し、校舎・黒板・机と魔法陣・浮遊結晶・塔を
    同じステージに同時に出す「放課後の魔法学校」1世界にした。 */
@@ -40,7 +40,7 @@ const QUALITY={level:0,ema:16.7,cool:0,
   shadow:[1536,1024,768,0], spark:[260,160,90,0], burst:[1,.7,.45,.25]};
 renderer.setPixelRatio(QUALITY.pr[0]);
 function applyQuality(){
-  /* 描画解像度だけ変える。表示サイズはCSS(100dvw/100dvh)固定なので画面は縮まない */
+  /* 描画解像度だけ変える。表示サイズは --appW/--appH(px) 固定なので画面は縮まない */
   renderer.setPixelRatio(QUALITY.pr[QUALITY.level]);
   renderer.setSize(viewW,viewH,false);
   const sh=QUALITY.shadow[QUALITY.level];
@@ -54,8 +54,13 @@ function applyQuality(){
 function autoQuality(dtMs){
   QUALITY.ema=QUALITY.ema*.95+dtMs*.05; QUALITY.cool-=dtMs;
   if(QUALITY.cool>0||G.mode!=='play')return;
-  if(QUALITY.ema>26&&QUALITY.level<3){ QUALITY.level++; QUALITY.cool=2500; applyQuality(); }
-  else if(QUALITY.ema<13&&QUALITY.level>0){ QUALITY.level--; QUALITY.cool=6000; applyQuality(); }
+  /* v1.2: 対戦中は下げる方向だけ。死んだとき等に負荷が下がって画質が上がると
+     setPixelRatio+setSizeのバッファ再確保で一瞬縮む/ちらつくのが元の症状と一致する。
+     上げるのはタイトル/次戦開始時のみ（maybeRaiseQuality）で、クールダウンも長く。 */
+  if(QUALITY.ema>26&&QUALITY.level<3){ QUALITY.level++; QUALITY.cool=4000; applyQuality(); }
+}
+function maybeRaiseQuality(){ // タイトル/次戦開始時だけ、余裕がある時だけ1段階上げる
+  if(QUALITY.level>0&&QUALITY.ema<20){ QUALITY.level--; QUALITY.cool=4000; applyQuality(); }
 }
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -67,28 +72,44 @@ const camera = new THREE.PerspectiveCamera(74, 1, .08, 400);
 scene.add(camera);
 let sun, hemi, worldGroup=null, animProps=[];
 
-/* 表示サイズの安定化(v1.1): 以前はcanvasにCSS幅高さが無く、setSize(...,false)で
-   描画バッファ=表示サイズになっていたため、自動軽量化でピクセル比が変わるたび
-   画面自体が縮んで戻るのを繰り返していた。表示はCSS 100dvw/100dvhに固定し、
-   ここでは描画バッファとaspectだけを、実際にサイズが変わった時だけ更新する。 */
+/* 表示サイズの安定化(v1.2): v1.1でcanvas表示をCSSに固定したが、動的ビューポート
+   単位を使っていたため、Android全画面でブラウザUI/ナビバーが出入りするたび
+   高さが変わり画面が縮んで戻っていた（実機再報告）。今度は安定サイズを
+   --appW/--appH(px)に固定し、canvas/HUD/各画面はその寸法で描く。
+   対戦中/全画面中の一時的な小さい縮小（ツールバー分）は無視して最大サイズを保持し、
+   拡大・回転（縦横入替）・大きく変わった時だけ追従する。全画面を抜けた時だけ
+   少し待って実サイズへ強制的に合わせ直す（oversizeのまま残さない）。 */
 let viewW=0, viewH=0, resizeQueued=false;
-function resize(){
-  const w=innerWidth, h=innerHeight;
-  if(w===viewW&&h===viewH)return; // 同じサイズの多重発火は無視
+function setViewSize(w,h){
   viewW=w; viewH=h;
+  const st=document.documentElement.style;
+  st.setProperty('--appW',w+'px'); st.setProperty('--appH',h+'px');
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
-  camera.fov = w<h ? 68 : 58; // 広すぎるFOVは縦線が斜めに投影されるため狭める（横画面resizeでも58を維持）
+  camera.fov = w<h ? 68 : 58; // 広すぎるFOVは縦線が斜めに投影されるため狭める
   camera.updateProjectionMatrix();
 }
-function queueResize(){ // 連続発火を1フレームにまとめる
-  if(resizeQueued)return; resizeQueued=true;
-  requestAnimationFrame(()=>{ resizeQueued=false; resize(); syncOrientationClass(); });
+function resize(force){
+  const w=innerWidth, h=innerHeight;
+  if(!w||!h)return;
+  if(w===viewW&&h===viewH)return; // 同じサイズの多重発火は無視
+  if(force||!viewW){ setViewSize(w,h); return; }
+  const rotated=(w>=h)!==(viewW>=viewH);
+  const big=Math.abs(w-viewW)>viewW*.22||Math.abs(h-viewH)>viewH*.22;
+  const locked=!!document.fullscreenElement||G.mode==='play';
+  if(rotated||big||!locked){ setViewSize(w,h); return; }
+  /* 対戦中/全画面中の小さい変化: 縮小は無視して最大を保持、拡大だけ取り込む */
+  const nw=Math.max(w,viewW), nh=Math.max(h,viewH);
+  if(nw!==viewW||nh!==viewH)setViewSize(nw,nh);
 }
-addEventListener('resize', queueResize); resize();
+function queueResize(force){ // 連続発火を1フレームにまとめる
+  if(resizeQueued&&!force)return; resizeQueued=true;
+  requestAnimationFrame(()=>{ resizeQueued=false; resize(force); syncOrientationClass(); });
+}
+addEventListener('resize', ()=>queueResize(false)); resize(true);
 /* visualViewportのscrollではresizeしない(全画面中のツールバー/オーバーレイで
-   見える範囲が揺れても画面を縮ませない)。resizeも実サイズ変化時のみ効く。 */
-if(window.visualViewport){ visualViewport.addEventListener('resize',queueResize); }
+   見える範囲が揺れても画面を縮ませない)。resizeも上の安定化を通る。 */
+if(window.visualViewport){ visualViewport.addEventListener('resize',()=>queueResize(false)); }
 
 /* ================= 音 (WebAudioシンセ) ================= */
 let AC=null, master=null;
@@ -990,7 +1011,7 @@ addEventListener('mouseup',()=>mouseDrag=null);
 
 /* タッチ: 左半分=スティック / 右半分=照準。指ごとに役割固定(ピンチ誤判定なし) */
 function touchRole(t){
-  if(t.clientX < innerWidth*.42 && t.clientY > innerHeight*.32) return 'stick';
+  if(t.clientX < viewW*.42 && t.clientY > viewH*.32) return 'stick';
   return 'aim';
 }
 canvas.addEventListener('touchstart',e=>{
@@ -1143,8 +1164,8 @@ function updateFloaters(dt){
   for(let i=floaters.length-1;i>=0;i--){ const f=floaters[i]; f.life-=dt; f.pos.y+=dt*1.5;
     const v=f.pos.clone().project(camera);
     if(v.z>1||f.life<=0){ f.el.remove(); floaters.splice(i,1); continue; }
-    f.el.style.left=((v.x*.5+.5)*innerWidth)+'px';
-    f.el.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+    f.el.style.left=((v.x*.5+.5)*viewW)+'px';
+    f.el.style.top=((-v.y*.5+.5)*viewH)+'px';
     f.el.style.opacity=clamp(f.life/.5,0,1);
   }
 }
@@ -1723,7 +1744,7 @@ function updatePlayer(dt){
     G.recoil=damp(G.recoil,0,5.5,dt); G.spread=damp(G.spread,0,4.5,dt);
     muzzleFlashT=Math.max(0,muzzleFlashT-dt*14);
     if(muzzleLight)muzzleLight.intensity=muzzleFlashT*2.6;
-    vm.position.x=innerWidth<innerHeight?-.16:0;
+    vm.position.x=viewW<viewH?-.16:0;
     const arm=vm.userData.arm, fist=vm.userData.fist;
     arm.position.set(.30+bobX+G.aimVelX*.04,-.27+bobY-G.aimVelY*.03-G.landDip*.04,-.55+vmKick*.09);
     arm.rotation.x=.30+vmKick*.3+G.recoil*.12;
@@ -1758,6 +1779,8 @@ function updateHUD(){
 function fmtTime(s){ s=Math.max(0,Math.ceil(s)); return (s/60|0)+':'+String(s%60).padStart(2,'0'); }
 function startGame(){
   audio(); SFX.click();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  maybeRaiseQuality();
   G.online=false;
   $('leaveBtn').classList.add('hidden'); $('netMode').classList.add('hidden');
   $('labelMe').textContent='YOU'; $('labelCpu').textContent='CPU';
@@ -1795,7 +1818,7 @@ function endGame(win){
   if(win)SFX.win(); else SFX.lose();
 }
 function toTitle(){
-  SFX.click();
+  SFX.click(); maybeRaiseQuality();
   if(G.online||NET.phase!=='off'){ netLeave(); }
   G.online=false; G.mode='title'; firing=false;
   $('leaveBtn').classList.add('hidden'); $('netMode').classList.add('hidden'); $('lobby').classList.add('hidden');
@@ -1874,7 +1897,7 @@ function loop(now){
     G.landDip=damp(G.landDip,0,7,dt);
     const dashing=(keys.ShiftLeft||keys.ShiftRight||dashHeld)&&player.alive&&
       Math.hypot(player.vel.x,player.vel.z)>8;
-    const baseFov=innerWidth>innerHeight?58:68;
+    const baseFov=viewW>viewH?58:68; // 安定サイズ基準(ツールバーの出入りでFOVを揺らさない)
     const wantFov=baseFov+(dashing?4:0);
     if(Math.abs(camera.fov-wantFov)>.05){ camera.fov=damp(camera.fov,wantFov,6,dt); camera.updateProjectionMatrix(); }
     if(G.view==='fps'&&player.alive)camera.position.y-=G.landDip*.16;
@@ -1913,18 +1936,17 @@ async function toggleFullscreen(){
 }
 /* 横画面対応: 向きクラス同期（縦画面タッチ端末への案内表示などに使う） */
 function syncOrientationClass(){
-  const landscape=innerWidth>innerHeight;
+  const landscape=(viewW||innerWidth)>(viewH||innerHeight); // 安定サイズ基準
   document.body.classList.toggle('landscape',landscape);
   document.body.classList.toggle('touch-landscape',!!isTouch&&landscape);
   document.body.classList.toggle('touch-portrait',!!isTouch&&!landscape);
 }
-addEventListener('resize',syncOrientationClass);
 addEventListener('orientationchange',()=>{
   /* 回転でスティック土台が画面外に残らないようタッチ状態をリセット（FIRE保持は継続） */
   stick.active=false; stick.x=0; stick.y=0; aimTouch.active=false;
   const base=$('stickBase'); if(base){ base.style.left=''; base.style.top=''; base.style.bottom=''; }
   const knob=$('stickKnob'); if(knob)knob.style.transform='translate(-50%,-50%)';
-  setTimeout(()=>{ syncOrientationClass(); queueResize(); },60);
+  setTimeout(()=>{ queueResize(false); syncOrientationClass(); },60);
 });
 syncOrientationClass();
 /* スタート時: タッチ端末だけ全画面→screen.orientation.lock('landscape')を試行。
@@ -1952,7 +1974,10 @@ function syncFsLabels(){
   const on=!!document.fullscreenElement;
   const t=$('fsBtn'); if(t)t.textContent=on?'全画面をやめる':'全画面で遊ぶ';
   const h=$('fsHudBtn'); if(h)h.textContent=on?'全画面解除':'全画面';
-  queueResize();
+  queueResize(false);
+  /* 全画面を抜けたら、寸法が落ち着いた頃に実サイズへ強制的に合わせ直す。
+     入る時は拡大だけ取り込む（途中の小さい寸法を固定しない）。 */
+  if(!on)setTimeout(()=>{ if(!document.fullscreenElement)queueResize(true); },400);
 }
 document.addEventListener('fullscreenchange',syncFsLabels);
 (function(){ for(const id of ['fsBtn','fsHudBtn']){ const b=$(id); if(!b)continue;
@@ -1979,7 +2004,7 @@ setInterval(()=>{ if(!AC||G.mode!=='play')return;
   }
 },90);
 /* 検証用フック(画面には出ない) */
-window.__game={G,player,camera,enemies:()=>enemies,aimPoint,projectiles:()=>projectiles,setView,toggleView,toggleFullscreen,tryLandscapeFullscreen,syncOrientationClass,isTouch:()=>isTouch,selfModel:()=>selfModel,vm:()=>vm,QUALITY,applyQuality,forwardVec,firing:()=>firing,startGame,castUlt,melee,throwItem,jump,shoot,
+window.__game={G,player,camera,enemies:()=>enemies,aimPoint,projectiles:()=>projectiles,setView,toggleView,toggleFullscreen,tryLandscapeFullscreen,syncOrientationClass,isTouch:()=>isTouch,selfModel:()=>selfModel,vm:()=>vm,QUALITY,applyQuality,autoQuality,maybeRaiseQuality,resize,viewSize:()=>({w:viewW,h:viewH}),forwardVec,firing:()=>firing,startGame,castUlt,melee,throwItem,jump,shoot,
   enemies:()=>enemies,addGauge,endGame,setFiring:v=>{firing=!!v;},addAim,syncAim,stick:()=>stick,
   state:()=>({mode:G.mode,world:G.world,kills:G.kills,cpuKills:G.cpuKills,gauge:G.gauge,
     hp:player.hp,pos:{x:player.pos.x,y:player.pos.y,z:player.pos.z},yaw:G.yaw,pitch:G.pitch,
@@ -2154,7 +2179,8 @@ function netShowLobby(){
   netModeLabel();
 }
 function netEnterPlay(state){
-  audio();
+  audio(); maybeRaiseQuality();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   G.online=true; G.mode='play'; G.ended=false; G.combo=0; G.throwAlt=0;
   G.shots=0; G.hits=0; G.throws=0; G.ults=0; G.maxCombo=0;
   buildWorld();
